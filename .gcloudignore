@@ -1,0 +1,10 @@
+data/*
+!data/route_names.csv
+artifacts_rejected
+release
+mlruns
+.git
+.github
+__pycache__
+.pytest_cache
+*.pptx

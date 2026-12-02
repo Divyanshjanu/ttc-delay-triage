@@ -1,0 +1,13 @@
+# big or generated files stay off GitHub
+data/*
+!data/boardings_2025.csv
+!data/route_names.csv
+artifacts/
+artifacts_rejected/
+release/
+*.zip
+__pycache__/
+.pytest_cache/
+mlruns/
+.env
+Keys.txt

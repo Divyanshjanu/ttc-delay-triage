@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TTC Delay Triage</title>
+<style>
+  :root {
+    --ink: #23262f; --sub: #5d6273; --line: #dcdfe8; --paper: #fbfaf7; --card: #ffffff;
+    --yellow: #ffd93d; --pink: #ff8fa3; --mint: #5fcfa0; --blue: #6fb6f5; --orange: #ff9f5a;
+    --soft-yellow: #fff3b8; --soft-mint: #d6f5e7; --soft-pink: #ffe0e7; --soft-blue: #dcecff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink);
+    background: var(--paper) linear-gradient(#e8ecf4 1px, transparent 1px) 0 0 / 100% 28px;
+  }
+  h1, h2, h3 { font-family: Georgia, Cambria, serif; margin: 0; }
+  header { padding: 28px 32px 8px; max-width: 1240px; margin: 0 auto; display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap; }
+  header h1 { font-size: 34px; }
+  header p { margin: 4px 0 0; color: var(--sub); font-size: 18px; font-style: italic; font-family: Georgia, serif; }
+  .status { margin-left: auto; font-size: 13px; padding: 4px 12px; border-radius: 99px; background: var(--line); color: var(--sub); }
+  .status.ok { background: var(--soft-mint); color: #17613f; }
+  .status.bad { background: var(--soft-pink); color: #8a1f35; }
+  main { max-width: 1240px; margin: 0 auto; padding: 16px 32px 48px; display: grid; grid-template-columns: minmax(340px, 500px) 1fr; gap: 28px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; padding: 16px; } header { padding: 20px 16px 0; } }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; box-shadow: 0 3px 10px rgba(0,0,0,.05); }
+  .panel h2 { font-size: 22px; margin-bottom: 4px; }
+  .hint { color: var(--sub); font-size: 14px; margin: 0 0 14px; }
+  label { font-size: 13px; font-weight: 600; color: var(--sub); display: block; margin-bottom: 4px; }
+  input, select { width: 100%; font: inherit; padding: 8px 10px; border: 1px solid #c9cdd9; border-radius: 8px; background: #fff; color: var(--ink); }
+  input:focus, select:focus { outline: 3px solid var(--soft-blue); border-color: var(--blue); }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+  .delay { position: relative; background: var(--soft-yellow); border-radius: 10px; padding: 14px 14px 12px; margin-bottom: 12px;
+           display: grid; grid-template-columns: 3fr 2fr; gap: 10px; transform: rotate(-.4deg); }
+  .delay:nth-child(even) { background: var(--soft-blue); transform: rotate(.4deg); }
+  .delay .full { grid-column: 1 / -1; }
+  .delay .tag { position: absolute; top: -9px; left: 12px; background: var(--ink); color: #fff; font-size: 12px; font-weight: 700; padding: 1px 9px; border-radius: 99px; }
+  .remove { position: absolute; top: 6px; right: 8px; border: 0; background: none; font-size: 20px; line-height: 1; cursor: pointer; color: var(--sub); }
+  .remove:hover { color: #c0233f; }
+  .buttons { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+  button.btn { font: inherit; font-weight: 600; border-radius: 10px; padding: 10px 16px; cursor: pointer; border: 1px solid var(--ink); background: #fff; color: var(--ink); }
+  button.btn:hover { background: #f2f3f7; }
+  button.primary { background: var(--ink); color: #fff; flex: 1; font-size: 17px; }
+  button.primary:hover { background: #3a3f4d; }
+  button:disabled { opacity: .55; cursor: wait; }
+  .error { background: var(--soft-pink); border-radius: 10px; padding: 12px 14px; margin-top: 14px; display: none; }
+  .empty { text-align: center; color: var(--sub); padding: 60px 20px; border: 2px dashed var(--line); border-radius: 14px; background: rgba(255,255,255,.6); }
+  .empty .big { font-size: 46px; margin-bottom: 6px; }
+  .summary { background: var(--yellow); border-radius: 14px; padding: 18px 22px; margin-bottom: 18px; box-shadow: 0 3px 10px rgba(0,0,0,.07); }
+  .summary h2 { font-size: 26px; margin-bottom: 4px; }
+  .summary p { margin: 0; font-size: 17px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px 16px 92px; margin-bottom: 14px; position: relative;
+          box-shadow: 0 3px 10px rgba(0,0,0,.05); animation: drop .45s both; }
+  .card.first { border: 2px solid var(--ink); }
+  @keyframes drop { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
+  .rank { position: absolute; left: 18px; top: 18px; width: 56px; height: 56px; border-radius: 50%; border: 2px solid var(--ink);
+          display: grid; place-items: center; font: 700 22px Georgia, serif; }
+  .card h3 { font-size: 21px; }
+  .verdict { font-weight: 700; font-size: 14px; letter-spacing: .3px; text-transform: uppercase; margin: 2px 0 10px; }
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 8px 0 12px; }
+  @media (max-width: 640px) { .facts { grid-template-columns: 1fr; } .card { padding-left: 20px; padding-top: 84px; } }
+  .fact { background: #f5f6fa; border-radius: 10px; padding: 10px 12px; }
+  .fact .num { font: 700 22px Georgia, serif; }
+  .fact .lbl { font-size: 13px; color: var(--sub); }
+  .bar { height: 12px; background: #eceef4; border-radius: 99px; overflow: hidden; }
+  .bar span { display: block; height: 100%; border-radius: 99px; width: 0; transition: width .9s ease; }
+  .barlbl { display: flex; justify-content: space-between; font-size: 13px; color: var(--sub); margin-top: 4px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .chip { font-size: 12px; padding: 2px 10px; border-radius: 99px; background: var(--soft-pink); }
+  .chip.info { background: var(--soft-blue); }
+  details { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; margin-top: 14px; }
+  summary { cursor: pointer; font-weight: 600; }
+  details ul { margin: 10px 0 0; padding-left: 20px; }
+  details li { margin-bottom: 6px; }
+  pre { background: var(--ink); color: #e9ecf3; padding: 14px; border-radius: 10px; overflow: auto; font-size: 13px; }
+  .accuracy { font-size: 14px; color: var(--sub); margin-top: 6px; max-width: 760px; }
+  button.live { width: 100%; font-size: 17px; background: var(--mint); border-color: var(--ink); margin-bottom: 14px; }
+  button.live:hover { background: #4fc093; }
+  .or { text-align: center; color: var(--sub); font-size: 13px; margin: -4px 0 12px; }
+  .keybar { display: none; background: var(--soft-blue); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; }
+  .keybar .r { display: flex; gap: 8px; margin-top: 6px; }
+  .ttc-says { background: #f5f6fa; border-radius: 10px; padding: 8px 12px; font-size: 14px; margin-bottom: 10px; }
+  .meta { font-size: 13px; color: var(--sub); margin: -8px 0 14px; }
+  footer { text-align: center; color: var(--sub); font-size: 13px; padding: 0 16px 28px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>TTC Delay Triage</h1>
+    <p>Which bus delay should get the spare bus first?</p>
+    <div class="accuracy" id="accuracy"></div>
+  </div>
+  <span id="status" class="status">Checking the model…</span>
+</header>
+
+<main>
+  <section class="panel" aria-labelledby="in-title">
+    <div class="keybar" id="keybar">
+      <label for="key">This service needs an access key</label>
+      <div class="r"><input id="key" type="password" placeholder="Paste your key"><button class="btn" type="button" id="savekey">Save</button></div>
+    </div>
+    <button class="btn live" type="button" id="live">⚡ Rank live TTC delays now</button>
+    <p class="or">or type the delays yourself</p>
+    <h2 id="in-title">1. What’s delayed right now?</h2>
+    <p class="hint">Add each open delay. Not sure? Click <b>Try an example</b>.</p>
+
+    <div class="row2">
+      <div>
+        <label for="clock">Time right now</label>
+        <input id="clock" type="time">
+      </div>
+      <div>
+        <label for="temp">Temperature (°C, optional)</label>
+        <input id="temp" type="number" step="1" placeholder="e.g. -5">
+      </div>
+    </div>
+
+    <div id="delays"></div>
+    <datalist id="route-list"></datalist>
+
+    <div class="buttons">
+      <button class="btn" type="button" id="add">+ Add a delay</button>
+      <button class="btn" type="button" id="example">Try an example</button>
+    </div>
+    <div class="buttons" style="margin-top:12px">
+      <button class="btn primary" type="button" id="go">2. Rank them →</button>
+    </div>
+    <div class="error" id="error" role="alert"></div>
+  </section>
+
+  <section aria-live="polite">
+    <div id="results">
+      <div class="empty">
+        <div class="big">🚌</div>
+        <b>Your ranked list shows up here.</b><br>
+        Rank 1 = the delay that hurts the most riders, so it gets help first.
+      </div>
+    </div>
+
+    <details>
+      <summary>How to read this</summary>
+      <ul>
+        <li><b>Likely more minutes</b> is the model’s middle guess. Half the time the delay ends sooner, half the time later.</li>
+        <li><b>Could be</b> is the range. About 8 times out of 10 the real answer lands inside it.</li>
+        <li><b>Riders stuck per minute</b> comes from TTC weekday ridership for that route, spread across the day using the schedule.</li>
+        <li><b>Impact</b> = likely minutes × riders per minute, called “rider-minutes”. The bigger it is, the more people are stuck, so it goes first.</li>
+        <li>All numbers are estimates from a model trained on past TTC delay records. Use them as a guide, not a promise.</li>
+      </ul>
+    </details>
+
+    <details id="raw-box">
+      <summary>Show the raw answer from the API (for techies)</summary>
+      <pre id="raw">Nothing yet.</pre>
+    </details>
+  </section>
+</main>
+
+<footer>Independent project, not affiliated with or endorsed by the TTC. Rankings are estimates to help a person decide. Data: Toronto Open Data, TTC.<br>INFT 41000 Final Project · Divyansh Janu, Mirza Mustafa Ali Khan, Aseem Syed, Aradhya Marya · API docs at <a href="/docs">/docs</a></footer>
+
+<script>
+// Plain-language choices -> the text the model was trained on
+const CAUSES = [
+  ["Mechanical", "Bus broke down"],
+  ["Collision - TTC", "Crash involving the bus"],
+  ["Diversion", "Road blocked / detour"],
+  ["Emergency Services", "Police, fire or medical call"],
+  ["Operations - Operator", "Driver or staffing issue"],
+  ["Cleaning - Unsanitary", "Passenger or cleaning issue"],
+  ["Weather", "Snow, ice or bad weather"],
+  ["General Delay", "Other / not sure"],
+];
+const CAUSE_LABEL = Object.fromEntries(CAUSES);
+const EXAMPLE = [["36", "Diversion", 20], ["7", "Mechanical", 30], ["111", "Mechanical", 50], ["29", "Collision - TTC", 5]];
+const COLORS = ["--mint", "--blue", "--yellow", "--orange", "--pink"];
+let ROUTE_NAMES = {};
+let KEY = "";
+try { KEY = localStorage.getItem("ttcKey") || ""; } catch {}
+const headers = (json) => Object.assign(json ? { "Content-Type": "application/json" } : {}, KEY ? { "X-API-Key": KEY } : {});
+async function call(url, opts = {}) {
+  const res = await fetch(url, opts);
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401) { $("keybar").style.display = "block"; throw new Error("This service needs a valid access key (box at the top)"); }
+  if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : `Server said ${res.status}`);
+  return data;
+}
+
+const $ = (id) => document.getElementById(id);
+const pad = (n) => String(n).padStart(2, "0");
+const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:00`;
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const mins = (m) => (m < 1 ? "under 1" : String(Math.round(m)));
+const routeLabel = (r) => (ROUTE_NAMES[r] ? `Route ${r} · ${ROUTE_NAMES[r]}` : `Route ${r}`);
+
+function addDelay(route = "", cause = "Mechanical", ago = 10) {
+  const box = document.createElement("div");
+  box.className = "delay";
+  box.innerHTML = `
+    <span class="tag"></span>
+    <button class="remove" type="button" aria-label="Remove this delay">×</button>
+    <div class="full">
+      <label>Bus route</label>
+      <input class="route" list="route-list" placeholder="Type a number, e.g. 36" value="${esc(route ? (ROUTE_NAMES[route] ? `${route} – ${ROUTE_NAMES[route]}` : route) : "")}">
+    </div>
+    <div>
+      <label>What happened?</label>
+      <select class="cause">${CAUSES.map(([v, l]) => `<option value="${esc(v)}" ${v === cause ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>
+    </div>
+    <div>
+      <label>Minutes since it started</label>
+      <input class="ago" type="number" min="0" max="600" value="${ago}">
+    </div>`;
+  box.querySelector(".remove").onclick = () => { box.remove(); renumber(); };
+  $("delays").appendChild(box);
+  renumber();
+}
+function renumber() {
+  document.querySelectorAll(".delay .tag").forEach((t, i) => (t.textContent = `Delay ${String.fromCharCode(65 + i)}`));
+}
+function setNow() { const d = new Date(); $("clock").value = `${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+
+function readForm() {
+  const [hh, mm] = ($("clock").value || "08:30").split(":").map(Number);
+  const now = new Date(); now.setHours(hh, mm, 0, 0);
+  const temp = $("temp").value === "" ? null : Number($("temp").value);
+  const rows = [...document.querySelectorAll(".delay")];
+  if (!rows.length) throw new Error("Add at least one delay first.");
+  const delays = rows.map((row, i) => {
+    const route = (row.querySelector(".route").value.match(/\d+/) || [""])[0];
+    const ago = Number(row.querySelector(".ago").value);
+    const letter = String.fromCharCode(65 + i);
+    if (!route) throw new Error(`Delay ${letter}: type a bus route number.`);
+    if (!(ago >= 0)) throw new Error(`Delay ${letter}: “minutes since it started” must be 0 or more minutes.`);
+    return { delay_id: letter, route, cause: row.querySelector(".cause").value,
+             started_at: iso(new Date(now.getTime() - ago * 60000)), temp_c: temp };
+  });
+  return { now: iso(now), delays };
+}
+
+function reason(top, list) {
+  const most = (k) => list.every((r) => top[k] >= r[k]);
+  if (most("riders_per_min") && most("p50")) return "it’s on the busiest route and is likely to last the longest";
+  if (most("riders_per_min")) return "it’s on the busiest route, so the most people are stuck";
+  if (most("p50")) return "it’s likely to last the longest";
+  return "it has the worst mix of riders stuck and time left";
+}
+
+function render(ranked, causes, info = {}, meta = "") {
+  if (!ranked.length) {
+    $("results").innerHTML = `<div class="empty"><div class="big">✅</div><b>No open bus delays to rank right now.</b><br>${meta}</div>`;
+    return;
+  }
+  const top = ranked[0], next = ranked[1];
+  const maxImpact = Math.max(...ranked.map((r) => r.impact), 1);
+  let compare = "";
+  if (next && next.impact > 0) {
+    const x = top.impact / next.impact;
+    compare = x >= 1.15 ? ` It affects about ${x.toFixed(1)}× more rider-minutes than the next one.` : " The next one is close behind, so keep an eye on both.";
+  }
+  const verdicts = ["Send help here first", "Next in line", "Can wait a little", "Can wait"];
+  const cards = ranked.map((r, i) => {
+    const hard = r.p90 >= 3 * Math.max(r.p50, 1);
+    const color = `var(${COLORS[i % COLORS.length]})`;
+    return `
+    <article class="card ${i === 0 ? "first" : ""}" style="animation-delay:${i * 120}ms">
+      <div class="rank" style="background:${color}">#${r.rank}</div>
+      <h3>${esc(routeLabel(r.route))}</h3>
+      <div class="verdict">${verdicts[Math.min(i, 3)]} · ${info[r.delay_id] ? esc(info[r.delay_id].ttc_cause || "Live alert") : `Delay ${esc(r.delay_id)} · ${esc(CAUSE_LABEL[causes[r.delay_id]] || "")}`}</div>
+      ${info[r.delay_id] && info[r.delay_id].title ? `<div class="ttc-says"><b>TTC says:</b> ${esc(info[r.delay_id].title)}</div>` : ""}
+      <div class="facts">
+        <div class="fact"><div class="num">~${mins(r.p50)} min</div><div class="lbl">likely more minutes<br>(could be ${mins(r.p10)}–${mins(r.p90)})</div></div>
+        <div class="fact"><div class="num">~${Math.round(r.riders_per_min)}</div><div class="lbl">riders stuck<br>every minute</div></div>
+        <div class="fact"><div class="num">${Math.round(r.elapsed)} min</div><div class="lbl">already going on</div></div>
+      </div>
+      <div class="bar"><span data-w="${(100 * r.impact / maxImpact).toFixed(1)}" style="background:${color}"></span></div>
+      <div class="barlbl"><span>Impact</span><b>${Math.round(r.impact).toLocaleString()} rider-minutes</b></div>
+      <div class="chips">
+        ${hard ? '<span class="chip">Hard to predict: could run much longer</span>' : ""}
+        ${r.riders_known ? "" : '<span class="chip info">No rider data for this route, so we used a typical number</span>'}
+      </div>
+    </article>`;
+  }).join("");
+  $("results").innerHTML = `
+    <div class="summary">
+      <h2>Send the spare bus to ${esc(routeLabel(top.route))} first.</h2>
+      <p>Why? ${cap(reason(top, ranked))}.${compare}</p>
+    </div>${meta ? `<div class="meta">${meta}</div>` : ""}${cards}`;
+  requestAnimationFrame(() => setTimeout(() => document.querySelectorAll(".bar span").forEach((s) => (s.style.width = s.dataset.w + "%")), 60));
+}
+
+async function rank() {
+  const err = $("error"); err.style.display = "none";
+  let body;
+  try { body = readForm(); } catch (e) { err.textContent = e.message; err.style.display = "block"; return; }
+  const causes = Object.fromEntries(body.delays.map((d) => [d.delay_id, d.cause]));
+  $("go").disabled = true; $("go").textContent = "Ranking…";
+  try {
+    const data = await call("/triage", { method: "POST", headers: headers(true), body: JSON.stringify(body) });
+    $("raw").textContent = JSON.stringify(data, null, 2);
+    render(data.ranked, causes);
+    if (window.innerWidth < 900) $("results").scrollIntoView({ behavior: "smooth" });
+  } catch (e) {
+    err.textContent = "Couldn’t rank the delays: " + e.message + ".";
+    err.style.display = "block";
+  } finally {
+    $("go").disabled = false; $("go").textContent = "2. Rank them →";
+  }
+}
+
+async function rankLive() {
+  const err = $("error"); err.style.display = "none";
+  $("live").disabled = true; $("live").textContent = "Reading TTC alerts…";
+  try {
+    const data = await call("/live", { headers: headers(false) });
+    $("raw").textContent = JSON.stringify(data, null, 2);
+    const info = Object.fromEntries(data.ranked.map((r) => [r.delay_id, r]));
+    const skipped = Object.values(data.skipped).reduce((a, b) => a + b, 0);
+    const when = new Date(data.fetched_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    const meta = `Live from TTC alerts at ${when}` + (data.temp_c != null ? ` · ${Math.round(data.temp_c)}°C in Toronto` : "") +
+                 ` · ${data.open_bus_delays} open bus delay${data.open_bus_delays === 1 ? "" : "s"} ranked` + (skipped ? ` · ${skipped} other alert${skipped === 1 ? "" : "s"} left out (subway/streetcar, elevators, or older than 4 h)` : "");
+    render(data.ranked, {}, info, meta);
+    if (window.innerWidth < 900) $("results").scrollIntoView({ behavior: "smooth" });
+  } catch (e) {
+    err.textContent = "Couldn’t get live delays: " + e.message + ".";
+    err.style.display = "block";
+  } finally {
+    $("live").disabled = false; $("live").textContent = "⚡ Rank live TTC delays now";
+  }
+}
+
+async function showAccuracy() {
+  try {
+    const m = await (await fetch("/model-info")).json();
+    const t = m.test_results, v = m.trained_with || {};
+    if (!t || !t.per_landmark || !t.per_landmark.elapsed_0) return;
+    const e0 = t.per_landmark.elapsed_0, better = Math.round(100 * (1 - e0.mae_p50 / e0.baseline_mae));
+    const cov = Math.round(100 * t.overall.coverage_p10_p90);
+    const period = v.test_from ? ` (${v.test_from} to ${v.test_to})` : "";
+    $("accuracy").textContent = `Tested on 3 months of real delays it never saw${period}: for a new delay its guess is off by about ` +
+      `${Math.round(e0.mae_p50)} min on average${better > 0 ? `, ${better}% better than a simple rule` : ""}, and the real answer landed inside its range ${cov}% of the time.`;
+  } catch {}
+}
+
+async function init() {
+  setNow();
+  try {
+    const h = await (await fetch("/health")).json();
+    $("status").textContent = h.model_loaded ? "Model loaded ✓" : "Model not loaded";
+    if (h.needs_key && !KEY) $("keybar").style.display = "block";
+    $("status").className = "status " + (h.model_loaded ? "ok" : "bad");
+  } catch { $("status").textContent = "Server not reachable"; $("status").className = "status bad"; }
+  try {
+    const routes = await (await fetch("/routes")).json();
+    ROUTE_NAMES = Object.fromEntries(routes.map((r) => [r.route, r.name]));
+    $("route-list").innerHTML = routes.map((r) => `<option value="${esc(r.name ? `${r.route} – ${r.name}` : r.route)}">`).join("");
+  } catch { /* the page still works, just without names */ }
+  addDelay();
+  showAccuracy();
+}
+
+$("add").onclick = () => addDelay();
+$("example").onclick = () => {
+  $("delays").innerHTML = ""; $("clock").value = "08:30"; $("temp").value = "-5";
+  EXAMPLE.forEach(([r, c, a]) => addDelay(r, c, a));
+};
+$("go").onclick = rank;
+$("live").onclick = rankLive;
+$("savekey").onclick = () => {
+  KEY = $("key").value.trim();
+  try { localStorage.setItem("ttcKey", KEY); } catch {}
+  $("keybar").style.display = "none";
+};
+init();
+</script>
+</body>
+</html>

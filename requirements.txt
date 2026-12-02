@@ -1,0 +1,8 @@
+pandas
+numpy
+scikit-learn
+fastapi
+uvicorn
+pydantic
+joblib
+# for tests: pytest httpx   |  get_data.py: requests openpyxl  |  optional: mlflow  |  deploy: see DEPLOY.md
