@@ -1,0 +1,34 @@
+name: monthly-retrain
+# Every month: download the newest TTC data, retrain, and keep the model ONLY if it passes the quality gate.
+# A passing model is uploaded as a downloadable "release" (Actions -> this run -> Artifacts). A failing one fails the
+# run, and GitHub emails you. Deploying the new model is still a human step (see DEPLOY.md), on purpose.
+on:
+  schedule:
+    - cron: "17 10 2 * *"   # 10:17 UTC on the 2nd of every month (after the TTC usually refreshes its files)
+  workflow_dispatch:         # "Run workflow" button on the Actions tab
+
+jobs:
+  retrain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.14" }
+      - name: Install (exact versions from requirements-lock.txt, so the model loads in the cloud)
+        run: pip install -r requirements-lock.txt requests openpyxl geopandas pytest httpx
+      - name: Tests first
+        run: pytest -q
+      - name: Download the latest public data
+        run: python get_data.py all
+      - name: Train (fails the run if the quality gate fails)
+        run: python train.py
+      - name: Package the release
+        run: python make_release.py
+      - name: Show the scores
+        run: cat artifacts/metrics.json | head -60
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ttc-release-${{ github.run_number }}
+          path: release/
+          retention-days: 60

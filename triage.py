@@ -1,4 +1,7 @@
-"""Ranking logic used by the API: P50 remaining minutes x riders per minute, biggest first."""
+"""Ranking logic used by the API: remaining minutes x riders per minute, biggest first.
+RANK_BY=p50 (default, the middle guess) or RANK_BY=p75 (a more cautious guess, so risky delays rank higher)."""
+import os
+
 import pandas as pd
 from features import cause_of
 
@@ -27,8 +30,10 @@ def rank_delays(delays: list[dict], model, rpm_table: pd.DataFrame, now=None) ->
     known_routes = set(rpm_table["route"].astype(str))
     df["riders_known"] = df["route"].isin(known_routes)  # False = we had to guess a typical rider count
     df = pd.concat([df, pred], axis=1)
-    df["impact"] = df["p50"] * df["riders_per_min"]
+    rank_by = os.getenv("RANK_BY", "p50").lower()
+    rank_by = rank_by if rank_by in pred.columns else "p50"
+    df["impact"] = df[rank_by] * df["riders_per_min"]
     df = df.sort_values("impact", ascending=False).reset_index(drop=True)
     df["rank"] = df.index + 1
-    cols = ["rank", "delay_id", "route", "riders_known", "elapsed", "p10", "p50", "p90", "riders_per_min", "impact"]
+    cols = ["rank", "delay_id", "route", "riders_known", "elapsed"] + list(pred.columns) + ["riders_per_min", "impact"]
     return df[cols].round(2).to_dict("records")

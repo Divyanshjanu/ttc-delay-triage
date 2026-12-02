@@ -53,6 +53,18 @@ az containerapp up --name ttc-triage --resource-group ttc-rg --location canadace
 ```
 It prints the URL at the end. Re-run the same command to ship a new model.
 
+## Optional settings (environment variables)
+
+| Setting | What it does |
+|---|---|
+| `RANK_BY=p75` | Rank by the cautious guess instead of the middle one. `train.py` prints which ranks the top 3 better. |
+| `LIVE_MONITOR=1` | Check TTC alerts every minute and record predicted vs real for every finished delay (`GET /monitor`). |
+| `LIVE_POLL_SECONDS=60` | How often the live monitor checks. |
+| `OUTCOMES_FILE=/tmp/outcomes.csv` | Where finished delays are saved. The cloud disk resets on restart; the log lines (`"event": "outcome"`) stay in the cloud logs. |
+
+With `LIVE_MONITOR=1` the service keeps working even when nobody visits it, which is the point, but it also means it
+must stay switched on to collect results.
+
 ## 4. Check it's working
 
 ```bash
@@ -74,7 +86,8 @@ curl -H "X-API-Key: PUT-A-LONG-KEY-HERE" https://YOUR-URL/live
 - **Cold starts:** with scale-to-zero, the first request after a quiet period takes a few seconds while the model loads.
   For a paying customer set one instance always on (`--min-instances 1` on Cloud Run, `--min-replicas 1` on Azure);
   that costs money every hour, so only do it once someone pays.
-- **New model:** retrain, it must pass the quality gate, then `lock_requirements.py`, `make_release.py`, deploy again.
+- **New model:** the monthly GitHub job (`.github/workflows/retrain.yml`) retrains on fresh data and uploads a release
+  if the gate passes. Or retrain by hand: it must pass the quality gate, then `lock_requirements.py`, `make_release.py`, deploy again.
   `/model-info` shows customers when it was trained and how it scored on 3 months it never saw.
 
 ## Before you charge anyone money

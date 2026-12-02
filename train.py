@@ -58,15 +58,34 @@ def run(raw, boardings, trips, out="artifacts", days_test_months=3, log_mlflow=F
     t0 = test[test.elapsed == 0].copy()
     t0["actual_impact"] = t0.minutes * t0.riders_per_min
     t0["model_impact"] = pred.loc[t0.index, "p50"] * t0.riders_per_min
+    t0["model75_impact"] = pred.loc[t0.index, "p75"] * t0.riders_per_min
     t0["base_impact"] = t0.base_p50 * t0.weekday_boardings
     ranking = {"precision_at_3_model": precision_at_3(t0, "model_impact", "actual_impact"),
+               "precision_at_3_model_p75": precision_at_3(t0, "model75_impact", "actual_impact"),
                "precision_at_3_baseline": precision_at_3(t0, "base_impact", "actual_impact"),
                "nia_share_top3_rider_weighted": nia_share_top3(t0, "model_impact"),
                "nia_share_top3_equity_weighted": nia_share_top3(t0, "model_impact", equity_boost=1.5)}
 
+    # honesty check per cause group: is the P10-P90 range right for crashes, detours, breakdowns... separately?
+    per_cause = {}
+    for c, g in test.groupby("cause"):
+        if len(g) < 200:
+            continue
+        p = pred.loc[g.index]
+        per_cause[c] = {"rows": int(len(g)), "coverage_p10_p90": float(((g.remaining >= p.p10) & (g.remaining <= p.p90)).mean()),
+                        "mae_p50": float((g.remaining - p.p50).abs().mean()), "baseline_mae": float((g.remaining - g.base_p50).abs().mean())}
+
     print(pd.DataFrame(results).T[["baseline_mae", "mae_p50", "pinball_50", "coverage_p10_p90"]].round(3).to_string())
+    print("\ncoverage per cause group (target 0.75-0.85):")
+    print(pd.DataFrame(per_cause).T[["rows", "coverage_p10_p90", "baseline_mae", "mae_p50"]].round(3).to_string())
+    off = [c for c, v in per_cause.items() if not 0.70 <= v["coverage_p10_p90"] <= 0.90]
+    if off:
+        print("  NOTE: range is less honest for:", ", ".join(off), "(reported, not a gate failure)")
     print("overall coverage (target 0.75-0.85):", round(overall["coverage_p10_p90"], 3))
     print(json.dumps({k: round(v, 3) for k, v in ranking.items()}, indent=2))
+    better = "p75" if ranking["precision_at_3_model_p75"] > ranking["precision_at_3_model"] else "p50"
+    print(f"ranking check: P50 top-3 {ranking['precision_at_3_model']:.3f} vs P75 top-3 {ranking['precision_at_3_model_p75']:.3f} "
+          f"-> best setting: RANK_BY={better}")
 
     problems = quality_gate(results, overall)
     if problems and not force:
@@ -87,12 +106,22 @@ def run(raw, boardings, trips, out="artifacts", days_test_months=3, log_mlflow=F
     (out / "versions.json").write_text(json.dumps(versions, indent=2))
     model.save(out / "model.joblib")
     rpm.to_csv(out / "rpm.csv", index=False)
-    (out / "metrics.json").write_text(json.dumps({"per_landmark": results, "overall": overall, "ranking": ranking}, indent=2, default=float))
-    if log_mlflow:
+    (out / "metrics.json").write_text(json.dumps({"per_landmark": results, "overall": overall, "ranking": ranking, "per_cause": per_cause,
+                                                  "best_rank_by": better}, indent=2, default=float))
+    if log_mlflow:  # python -m pip install mlflow, then: python train.py --mlflow, then: mlflow ui
         import mlflow
-        with mlflow.start_run():
-            mlflow.log_metrics({**{k: v for k, v in overall.items()}, **ranking})
+        mlflow.set_experiment("ttc-delay-triage")
+        with mlflow.start_run(run_name=f"train {versions['trained_at'][:10]}"):
+            mlflow.log_params({"quantiles": "0.1,0.5,0.75,0.9", "max_iter": 150, "learning_rate": 0.1, "test_months": days_test_months,
+                               "train_rows": len(train), "test_rows": len(test), "test_from": versions["test_from"], "test_to": versions["test_to"],
+                               "sklearn": sklearn.__version__, "gate_passed": not problems})
+            mlflow.log_metrics({k: float(v) for k, v in {**overall, **ranking}.items()})
+            for L, m in results.items():
+                mlflow.log_metrics({f"{L}_{k}": float(v) for k, v in m.items()})
+            for c, m in per_cause.items():
+                mlflow.log_metrics({f"cause_{c}_coverage": m["coverage_p10_p90"], f"cause_{c}_mae_p50": m["mae_p50"]})
             mlflow.log_artifacts(str(out))
+        print("logged to MLflow: run 'mlflow ui' and open http://127.0.0.1:5000")
     return results, overall, ranking, problems
 
 

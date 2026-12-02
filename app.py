@@ -4,7 +4,12 @@ Settings (environment variables):
   MODEL_DIR            folder with model.joblib, rpm.csv, metrics.json (default: artifacts)
   API_KEYS             customer keys, "name:key,name2:key2". Empty = open (fine for a demo, not for selling)
   CORS_ORIGINS         websites allowed to call the API from a browser, comma separated (default: none)
-  TTC_ALERTS_URL, LIVE_CACHE_SECONDS, LIVE_MAX_ELAPSED_MIN   live mode settings (see live.py)"""
+  TTC_ALERTS_URL, LIVE_CACHE_SECONDS, LIVE_MAX_ELAPSED_MIN   live mode settings (see live.py)
+  RANK_BY              p50 (default) or p75 (cautious: risky delays rank higher)
+  LIVE_MONITOR         1 = check TTC alerts in the background and record predicted vs real (see monitor.py)
+  LIVE_POLL_SECONDS    how often the background check runs (default 60)
+  OUTCOMES_FILE        CSV where finished delays are saved (default /tmp/outcomes.csv)"""
+import asyncio
 import hmac
 import json
 import logging
@@ -24,12 +29,13 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 import live
+from monitor import OutcomeTracker
 from model import RemainingTimeModel  # noqa: F401  (needed to load the saved model)
 from triage import rank_delays
 
 state = {}
 HERE = Path(__file__).parent
-PROTECTED = ("/triage", "/predict", "/live")
+PROTECTED = ("/triage", "/predict", "/live", "/monitor")
 log = logging.getLogger("ttc")
 logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stdout)
 
@@ -63,9 +69,37 @@ async def lifespan(app):
                                 "fix": "run lock_requirements.py on the training machine and rebuild"}))
     if not state["keys"]:
         log.warning(json.dumps({"event": "open_mode", "msg": "API_KEYS is empty, so anyone can call the API"}))
-    log.info(json.dumps({"event": "startup", "routes": int(state["rpm"].route.nunique()), "customers": len(state["keys"])}))
+    state["tracker"] = OutcomeTracker()
+    task = asyncio.create_task(_monitor_loop()) if os.getenv("LIVE_MONITOR", "0") == "1" else None
+    log.info(json.dumps({"event": "startup", "routes": int(state["rpm"].route.nunique()), "customers": len(state["keys"]),
+                         "rank_by": os.getenv("RANK_BY", "p50"), "live_monitor": task is not None}))
     yield
+    if task:
+        task.cancel()
     state.clear()
+
+
+def _live_once():
+    """Read the TTC feed once, rank the open bus delays, and update the predicted-vs-real tracker."""
+    feed = live.fetch_alerts()
+    temp = live.current_temp_c()
+    delays, info, skipped = live.alerts_to_delays(feed, temp_c=temp)
+    ranked = rank_delays(delays, state["model"], state["rpm"])
+    present = [a.get("id") for a in feed.get("routes", []) or [] if str(a.get("routeType", "")).lower() == "bus"]
+    state["tracker"].update(ranked, present)
+    return ranked, info, skipped, temp
+
+
+async def _monitor_loop():
+    every = int(os.getenv("LIVE_POLL_SECONDS", "60"))
+    while True:
+        try:
+            await asyncio.to_thread(_live_once)
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:  # feed down for a minute: try again next time
+            log.warning(json.dumps({"event": "monitor_poll_failed", "error": type(e).__name__}))
+        await asyncio.sleep(every)
 
 
 app = FastAPI(title="TTC Delay Triage", version="1.0", lifespan=lifespan,
@@ -161,13 +195,16 @@ def predict(delay: DelayIn, now: Optional[datetime] = None, who: str = Depends(c
 def live_ranking(who: str = Depends(customer)):
     """Right-now ranking of every open TTC bus alert. No typing needed."""
     try:
-        feed = live.fetch_alerts()
+        ranked, info, skipped, temp = _live_once()
     except Exception as e:
         raise HTTPException(503, f"Couldn't reach the TTC alerts feed right now ({type(e).__name__}). Try again in a minute.")
-    temp = live.current_temp_c()
-    delays, info, skipped = live.alerts_to_delays(feed, temp_c=temp)
-    ranked = rank_delays(delays, state["model"], state["rpm"])
     for r in ranked:
         r.update(info.get(str(r["delay_id"]), {}))
     return {"fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "temp_c": temp,
             "open_bus_delays": len(ranked), "skipped": skipped, "ranked": ranked}
+
+
+@app.get("/monitor")
+def monitor(who: str = Depends(customer)):
+    """Predicted vs real on live TTC delays that have finished since the service started."""
+    return state["tracker"].stats()

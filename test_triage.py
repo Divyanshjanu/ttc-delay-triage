@@ -47,6 +47,7 @@ def client(tmp_path_factory):
     raw, b, t = make_demo(days=120, per_day=40)
     run(raw, b, t, out=str(art), force=True)
     os.environ["MODEL_DIR"] = str(art)
+    os.environ.pop("API_KEYS", None)  # tests run in open mode even if your terminal has API_KEYS set
     from app import app
     with TestClient(app) as c:
         yield c
@@ -156,3 +157,28 @@ def test_quality_gate():
     assert quality_gate(good, {"coverage_p10_p90": 0.775}) == []
     bad = {"elapsed_0": {"mae_p50": 9.5, "baseline_mae": 8.7}}
     assert len(quality_gate(bad, {"coverage_p10_p90": 0.6})) == 3
+
+
+def test_model_gives_a_p75_guess(client):
+    r = client.post("/predict?now=2026-01-15T08:30:00", json=_delay(1, "36", 10)).json()
+    assert r["p10"] <= r["p50"] <= r["p75"] <= r["p90"]
+
+
+def test_rank_by_p75(client, monkeypatch):
+    body = {"now": "2026-01-15T08:30:00", "delays": [_delay(1, "36", 5)]}
+    monkeypatch.setenv("RANK_BY", "p75")
+    r = client.post("/triage", json=body).json()["ranked"][0]
+    assert abs(r["impact"] - r["p75"] * r["riders_per_min"]) <= 0.01 * r["impact"] + 0.05
+    monkeypatch.setenv("RANK_BY", "p50")
+    r = client.post("/triage", json=body).json()["ranked"][0]
+    assert abs(r["impact"] - r["p50"] * r["riders_per_min"]) <= 0.01 * r["impact"] + 0.05
+
+
+def test_monitor_endpoint(client, monkeypatch):
+    import live
+    from test_live import FEED
+    monkeypatch.setattr(live, "fetch_alerts", lambda: FEED)
+    monkeypatch.setattr(live, "current_temp_c", lambda: None)
+    client.get("/live")
+    s = client.get("/monitor").json()
+    assert s["polls"] >= 1 and s["open_delays_tracked"] >= 1

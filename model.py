@@ -1,4 +1,4 @@
-"""Remaining-time model: one gradient boosting model per quantile -> P10 / P50 / P90."""
+"""Remaining-time model: one gradient boosting model per quantile -> P10 / P50 / P75 / P90."""
 import joblib
 import numpy as np
 import pandas as pd
@@ -10,7 +10,7 @@ from sklearn.preprocessing import OrdinalEncoder
 CAT = ["route", "cause"]
 NUM = ["elapsed", "hour", "dow", "temp_c", "precip_mm"]
 FEATURES = CAT + NUM
-QUANTILES = (0.1, 0.5, 0.9)
+QUANTILES = (0.1, 0.5, 0.75, 0.9)  # P75 = a more cautious guess, can be used for ranking (RANK_BY=p75)
 
 
 def _pipe(q):
@@ -28,9 +28,10 @@ class RemainingTimeModel:
         return self
 
     def predict(self, rows: pd.DataFrame) -> pd.DataFrame:
-        P = np.column_stack([self.models[q].predict(rows[FEATURES]) for q in QUANTILES])
-        P = np.clip(np.sort(P, axis=1), 0, None)  # keep P10 <= P50 <= P90 and never negative
-        return pd.DataFrame(P, columns=["p10", "p50", "p90"], index=rows.index)
+        qs = sorted(self.models)  # works for older 3-quantile models too
+        P = np.column_stack([self.models[q].predict(rows[FEATURES]) for q in qs])
+        P = np.clip(np.sort(P, axis=1), 0, None)  # keep P10 <= P50 <= P75 <= P90 and never negative
+        return pd.DataFrame(P, columns=[f"p{round(q * 100)}" for q in qs], index=rows.index)
 
     def save(self, path):
         joblib.dump(self, path)

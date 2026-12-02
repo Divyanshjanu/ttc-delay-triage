@@ -10,7 +10,7 @@ and ranks the delays by **rider-minutes at stake**, live from TTC alerts.
 ![FastAPI](https://img.shields.io/badge/FastAPI-API-009688?logo=fastapi&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)
 ![AWS](https://img.shields.io/badge/AWS-ECS%20Express%20Mode-FF9900)
-![Tests](https://img.shields.io/badge/tests-33%20passing-2EA44F)
+![Tests](https://img.shields.io/badge/tests-39%20passing-2EA44F)
 
 **708,270 real delays** · **19% less error than a simple rule** · **live on AWS**
 
@@ -91,13 +91,14 @@ flowchart LR
 **The AI trick.** The data only stores each delay's total length. We cut every delay into snapshots at 0, 5, 10, 20 and
 30 minutes, where the answer is "minutes still left". 708,270 delays become 1,809,651 training rows, and the model learns
 how the remaining time changes as a delay gets older. Three gradient-boosting models give a low (P10), middle (P50) and
-high (P90) guess, so riders always see a range, never one exact promise.
+high (P90) guess, so riders always see a range, never one exact promise. A fourth, cautious guess (P75) can be used for ranking
+with `RANK_BY=p75`; training reports which setting ranks the top 3 better.
 
 ## 🚀 Quick start
 
 ```bash
 pip install -r requirements.txt pytest httpx
-python -m pytest -q             # 33 tests: data, model, API, live mode, keys, speed
+python -m pytest -q             # 39 tests: data, model, API, live mode, monitor, keys, speed
 python train.py --demo          # trains on built-in fake data, no downloads needed
 python -m uvicorn app:app --reload
 ```
@@ -123,6 +124,7 @@ ECS Express Mode on AWS (or Cloud Run / Azure Container Apps).
 | `POST /triage` | Ranks a list of delays you send |
 | `POST /predict` | Remaining-time range for one delay |
 | `GET /model-info` | When the model was trained and how it scored |
+| `GET /monitor` | Predicted vs real on live delays that have finished (needs `LIVE_MONITOR=1`) |
 | `GET /health` | Is the service up and the model loaded? |
 
 Paid endpoints need an `X-API-Key` header. Every call writes one usage log line (customer, path, speed), ready for billing.
@@ -133,7 +135,12 @@ Paid endpoints need an `X-API-Key` header. Every call writes one usage log line 
 - 🧾 **Usage logs:** one line per call, per customer.
 - 🚦 **Quality gate:** a model that doesn't beat the rule is saved as "rejected" and can't be released.
 - 📌 **Version lock:** the cloud runs the exact library versions the model was trained with.
-- ✅ **33 automated tests**, run by GitHub Actions on every push.
+- 📡 **Live monitor:** with `LIVE_MONITOR=1` the app checks TTC alerts every minute and records how long each delay
+  really lasted next to the model's range (`/monitor`, a CSV, and one log line per finished delay).
+- 🔁 **Monthly retrain:** a GitHub Actions job downloads fresh data on the 2nd of every month, retrains, and keeps the model
+  only if it passes the quality gate.
+- 📈 **MLflow:** `python train.py --mlflow` logs every run (settings, scores per landmark and per cause), then `mlflow ui`.
+- ✅ **39 automated tests**, run by GitHub Actions on every push.
 - 🔒 **Privacy:** no vehicle numbers and no rider data are stored.
 
 ## 🐛 Bugs we hit (and fixed)
@@ -152,10 +159,10 @@ Paid endpoints need an `X-API-Key` header. Every call writes one usage log line 
 | `get_data.py`, `inspect_delays.py` | Download and check the public data |
 | `features.py` | Cleaning, cause groups, landmark rows, riders per minute |
 | `model.py`, `metrics.py`, `train.py` | Baseline, quantile model, metrics, quality gate |
-| `triage.py`, `app.py`, `live.py` | Ranking, FastAPI service, live TTC mode |
+| `triage.py`, `app.py`, `live.py`, `monitor.py` | Ranking, FastAPI service, live TTC mode, predicted-vs-real monitor |
 | `static/index.html` | The plain-English web page |
 | `lock_requirements.py`, `make_release.py`, `Dockerfile`, `DEPLOY.md` | Packaging and deployment |
-| `test_*.py`, `.github/workflows/ci.yml` | Tests and CI |
+| `test_*.py`, `.github/workflows/` | Tests, CI on every push, monthly retrain |
 
 ## ⚠️ Honest limits
 
@@ -164,8 +171,10 @@ Paid endpoints need an `X-API-Key` header. Every call writes one usage log line 
 - The neighbourhood fairness flag is per route, not per exact location.
 - Live mode reads the feed behind the TTC alerts page, which is not an officially documented API.
 
-**Next:** rank by a more cautious guess (P75), switch to the official GTFS-realtime feed, map each delay's exact
-neighbourhood, and retrain monthly through the quality gate.
+- The live monitor treats "alert removed from the feed" as "delay over", which can be a little later than buses recovering.
+
+**Next:** switch to the official GTFS-realtime feed, use live bus positions to time recovery exactly, and map each delay's
+exact neighbourhood.
 
 ## 👥 Team
 
