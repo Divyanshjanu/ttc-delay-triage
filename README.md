@@ -1,8 +1,6 @@
 <div align="center">
 
-# 🚌 TTC Delay Triage
-
-### When ten TTC bus delays are open at once, which one gets the spare bus first?
+<img src="docs/header.png" alt="TTC Delay Triage: which bus delay should get the spare bus first? AI ranks open TTC bus delays by rider-minutes at stake." width="100%">
 
 An AI service that predicts how much longer each open delay will last, multiplies it by the riders stuck,
 and ranks the delays by **rider-minutes at stake**, live from TTC alerts.
@@ -180,3 +178,5 @@ neighbourhood, and retrain monthly through the quality gate.
 
 <sub>INFT 41000 Deploying AI Systems, Durham College, 2026. Data: City of Toronto Open Data, TTC, Environment Canada.
 Independent student project, not affiliated with or endorsed by the TTC.</sub>
+
+<p align="center"><img src="docs/footer.png" alt="Thanks for riding along" width="100%"></p>
