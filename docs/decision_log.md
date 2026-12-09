@@ -8,8 +8,8 @@ before this file existed, use the date of the commit that shows the decision and
 |---|---|---|---|---|
 | 2026-12-08 | Pipeline data check: provisional 20% maximum broken-row share, with a CLI override | Replaces silent dropping of broken rows; intentionally filtered rows are counted separately. The default is provisional: team justification and validation against the real data are pending. | Data preparation / pipeline validation | [Data check](https://github.com/AradhyaMarya047/ttc-delay-triage/commit/fb37c9d99b0a154f26d984e33ede749445fee063) |
 | 2026-12-08 | Clearer data download and file-format error messages | Report unreadable inputs and skipped files rather than failing with an unclear message. Team confirmation of rationale pending. | Data ingestion / pipeline diagnostics | [Download changes](https://github.com/AradhyaMarya047/ttc-delay-triage/commit/df29f9f3af5a70269bd430344d1332fd36609df6) |
-| | | | | |
-| | | | | |
+| 2026-12-09 | Load-test SLO for /triage (10 delays): p95 ≤ 300 ms, error rate ≤ 1% | Kept the 300 ms target from our Assignment 3 proposal so a dispatcher sees the ranking without a noticeable wait; 1% errors because a failed request is simply retried on the next screen refresh. Alternative: report numbers with no target, rejected because Phase 7 needs measured vs. target. | Phase 7, SLIs and SLOs | commit 0dd8f4e |
+| 2026-12-09 | Rollback = start the previous Docker image tag (v1.1 → v1.0) with switch_version.py; measured 1.8 s locally | Every release gets its own image tag, so a bad release is undone by starting the previous tag, and /health shows which version is live. Alternatives: a single 'latest' tag (nothing to roll back to) or rebuilding old code from git (slower, and the rebuilt image may differ). | Phase 4 and 8, versioning and rollback | commit 8dc8889 |
 | | | | | |
 | | | | | |
 | | | | | |
