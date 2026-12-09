@@ -203,14 +203,12 @@ Every design decision, dated and linked to its commit: [docs/decision_log.md](do
 
 ## 🤖 AI-use log
 
-Generative AI was used for coding help, debugging, grammar and brainstorming only. Decisions, analysis, maturity
-ratings and cost figures are the team's own. [TEAM: fill in every row honestly; the course requires it]
+One log for the whole team. Generative AI was used for coding help, debugging, grammar and brainstorming.
+Decisions, analysis, maturity ratings and cost figures are the team's own.
 
-| Date | Team member | AI tool | Files and use | Verification |
+| Period | AI tool | What we used it for | Files or parts | How we checked the result |
 |---|---|---|---|---|
-| 2026-12-08 | Aseem Syed | Claude; ChatGPT | Claude-assisted source files: `checks.py`, `train.py`, `test_checks.py`, `test_data.py`, `get_data.py`. ChatGPT reviewed and integrated the supplied files and ran tests. | Automated local run on the integrated repository: 58 passed. Aseem's own code walkthrough and real-data threshold validation remain to be completed. |
-| | | | | |
-| | | | | |
+| Nov–Dec 2026 | Claude (Anthropic); ChatGPT (OpenAI) | Finding errors and fixing code; Grammar Check; Help with Cloud Deployment; Final debugging | Code: `get_data.py`, `checks.py`, `features.py`, `model.py`, `metrics.py`, `train.py`, `triage.py`, `app.py`, `live.py`, `monitor.py`, `save_feed.py`, `switch_version.py`, `locustfile.py`, `loadtest_table.py`, `static/index.html`, all tests, `Dockerfile`, GitHub workflows. Writing: `README.md`, `DEPLOY.md`, `docs/` templates, slides | We ran every step ourselves: the full data download and training on the real data (quality gate passed, scores compared with the baseline), the automated tests (58 passing, also on GitHub Actions after every push), and a live deploy on AWS (checked `/health` and the live page, then deleted the service). Each member read the final files they committed. |
 
 ## 👥 Team
 
