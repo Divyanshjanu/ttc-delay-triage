@@ -379,7 +379,7 @@ function draw(animate = false) {
   const covered = (list) => list.reduce((t, r) => t + r.impact, 0);
   const ai = covered(sent), rule = covered(oldest);
   let gain;
-  if (k >= rows.length) gain = `With ${k} spare bus${k === 1 ? "" : "es"}, every open delay gets one.`;
+  if (k >= rows.length) gain = `With ${SIM.k} spare bus${SIM.k === 1 ? "" : "es"}${SIM.k > rows.length ? ` and ${rows.length} open delay${rows.length === 1 ? "" : "s"}` : ""}, every open delay gets one.`;
   else if (ai - rule < 0.5) gain = `With ${k} spare bus${k === 1 ? "" : "es"}, this ranking and the oldest-delay-first rule send them to the same places.`;
   else gain = `With ${k} spare bus${k === 1 ? "" : "es"}, this ranking covers <b>${fmt(ai)} rider-minutes</b> at stake; sending ${k === 1 ? "it to the oldest delay" : "them to the oldest delays"} covers ${fmt(rule)}: <b>${fmt(ai - rule)} more (+${rule > 0 ? Math.round(100 * (ai - rule) / rule) : 100}%)</b>.`;
   const tested = SIM.tested ? ` On 3 months it never saw, the model picked the true top 3 in ${SIM.tested}.` : "";
@@ -433,7 +433,7 @@ function ticketText(r) {
   const cause = live ? (live.ttc_cause || "live alert") : (CAUSE_LABEL[SIM.causes[r.delay_id]] || "cause not given");
   return [
     `TTC Control: send a spare bus to ${routeLabel(r.route)}.`,
-    `Delay ${r.delay_id} (${cause}), going ${Math.round(r.elapsed)} min.`,
+    `${live ? "TTC alert" : "Delay"} ${r.delay_id} (${cause}), going ${Math.round(r.elapsed)} min.`,
     `Likely ${mins(r.p50)} more min (range ${mins(r.p10)} to ${mins(r.p90)}).`,
     `About ${fmt(r.impact)} rider-minutes at stake (${SIM.q.toUpperCase()} estimate).`,
     `Serves a Neighbourhood Improvement Area: ${r.nia ? "yes" : "no"}.`,
