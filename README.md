@@ -204,7 +204,7 @@ Every design decision, dated and linked to its commit: [docs/decision_log.md](do
 ## AI-use log
 
 One log for the whole team. Generative AI was used for coding help, debugging, grammar and brainstorming.
-Analysis, maturity ratings and cost figures are the team's own. Disclosed exception: Claude drafted the wording of the reasons for two decisions in docs/decision_log.md (load-test SLO and rollback method, 2026-12-09); the team reviewed and accepted them.
+Analysis, maturity ratings and cost figures are the team's own. Disclosed exception: Claude drafted the wording of the reasons for the six decisions dated 2026-12-09 in docs/decision_log.md, written from the team's own answers; the team reviewed and accepted them.
 
 | Period | AI tool | What we used it for | Files or parts | How we checked the result |
 |---|---|---|---|---|
