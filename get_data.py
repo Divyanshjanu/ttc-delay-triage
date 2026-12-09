@@ -3,10 +3,11 @@
     python get_data.py all          # or one step at a time, IN THIS ORDER: delays, weather, join, gtfs, areas, nia
 Everything lands in ./data. Then:  python train.py   (uses data/delays.csv, data/boardings_2025.csv, data/trips.csv)
 
-Uses the Toronto Open Data (CKAN) API and the Environment Canada bulk-download URLs. Those sites change dataset IDs and
+Uses the Toronto Open Data (CKAN) API and the Environment Canada bulk-download URLs (weather falls back to the
+Open-Meteo historical archive when Environment Canada returns a web page instead of CSV). Those sites change dataset IDs and
 file names from time to time: if a step fails, the error says which URL or ID to check (see the 'CHECK' comments)."""
-import sys, zipfile
-from datetime import date
+import json, sys, zipfile
+from datetime import date, timedelta
 from pathlib import Path
 
 import pandas as pd
@@ -16,6 +17,9 @@ DATA = Path("data")
 CKAN = "https://ckan0.cf.opendata.inter.prod-toronto.ca/api/3/action"
 WEATHER_STATION = 51459  # CHECK: Environment Canada station id for TORONTO INTL A (hourly). Confirm on climate.weather.gc.ca.
 FIRST_YEAR = 2014
+# Toronto Pearson (same place as the Environment Canada station). Free, no key: https://open-meteo.com/en/docs/historical-weather-api
+OPEN_METEO_ARCHIVE = ("https://archive-api.open-meteo.com/v1/archive?latitude=43.6777&longitude=-79.6248"
+                      "&hourly=temperature_2m,precipitation&timezone=America%2FToronto")
 
 
 def download(url, dest):
@@ -120,26 +124,64 @@ def get_code_key():
 
 
 # ---------- 2. Hourly weather (Environment Canada) ----------
-def get_weather():
-    frames, today = [], date.today()
+def get_weather_environment_canada():
+    """Hourly weather from the Environment Canada bulk CSV download. Stops early if the first months come back as a
+    web page (in Dec 2026 the bulk URL returned the site's HTML page instead of CSV)."""
+    frames, fails, today = [], 0, date.today()
     for y in range(FIRST_YEAR, today.year + 1):
         for m in range(1, 13):
             if date(y, m, 1) > today:
                 break
+            if fails >= 3 and not frames:
+                print("  Environment Canada: first 3 months were not CSV, stopping this source")
+                return frames
             url = (f"https://climate.weather.gc.ca/climate_data/bulk_data_e.html?format=csv&stationID={WEATHER_STATION}"
                    f"&Year={y}&Month={m}&Day=1&timeframe=1&submit=Download+Data")
+            dest = DATA / "raw" / "weather" / f"{y}-{m:02d}.csv"
             try:
-                path = download(url, DATA / "raw" / "weather" / f"{y}-{m:02d}.csv")
+                path = download(url, dest)
+                if path.read_bytes()[:200].lstrip().lower().startswith((b"<!doctype", b"<html")):
+                    path.unlink()  # a web page, not data: don't keep it in the cache
+                    raise ValueError("got a web page, not CSV")
                 df = pd.read_csv(path, encoding="utf-8-sig")
                 dt = next(c for c in df.columns if c.startswith("Date/Time"))
                 t = next(c for c in df.columns if c.startswith("Temp ("))
                 p = next(c for c in df.columns if c.startswith("Precip. Amount ("))
                 frames.append(df[[dt, t, p]].set_axis(["datetime", "temp_c", "precip_mm"], axis=1))
             except Exception as e:
+                fails += 1
                 print(f"  weather {y}-{m:02d} skipped: {e}")
+    return frames
+
+
+def get_weather_open_meteo():
+    """Hourly temperature and precipitation at Toronto Pearson from the Open-Meteo historical archive, one request
+    per year. The archive runs a few days behind, so it stops 7 days before today (those delays get no weather)."""
+    frames, end = [], date.today() - timedelta(days=7)
+    for y in range(FIRST_YEAR, end.year + 1):
+        start_d, end_d = date(y, 1, 1), min(date(y, 12, 31), end)
+        try:
+            path = download(f"{OPEN_METEO_ARCHIVE}&start_date={start_d}&end_date={end_d}",
+                            DATA / "raw" / "weather_openmeteo" / f"{y}.json")
+            h = json.loads(path.read_text())["hourly"]
+            frames.append(pd.DataFrame({"datetime": h["time"], "temp_c": h["temperature_2m"],
+                                        "precip_mm": h["precipitation"]}))
+            print(f"  open-meteo {y}: {len(h['time']):,} hours")
+        except Exception as e:
+            print(f"  open-meteo {y} skipped: {e}")
+    return frames
+
+
+def get_weather():
+    frames, source = get_weather_environment_canada(), "Environment Canada"
+    if not frames:
+        print("Environment Canada gave no usable CSV; using the Open-Meteo historical archive instead.")
+        frames, source = get_weather_open_meteo(), "Open-Meteo archive"
+    if not frames:
+        raise SystemExit("No weather from Environment Canada or Open-Meteo. Check your internet, then run: python get_data.py weather")
     w = pd.concat(frames, ignore_index=True)
     w.to_csv(DATA / "weather.csv", index=False)
-    print(f"weather: {len(w):,} hourly rows -> data/weather.csv")
+    print(f"weather: {len(w):,} hourly rows from {source} -> data/weather.csv")
     return w
 
 

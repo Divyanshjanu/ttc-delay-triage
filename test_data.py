@@ -110,3 +110,27 @@ def test_standardize_handles_the_2025_column_names():
     from features import clean_delays
     clean = clean_delays(out)
     assert clean.loc[0, "route"] == "102" and clean.loc[0, "cause"] == "operations" and str(clean.loc[0, "start"]) == "2025-01-01 02:15:00"
+
+def test_weather_falls_back_to_open_meteo_when_environment_canada_sends_a_web_page(tmp_path, monkeypatch):
+    import json
+    import get_data
+
+    class Resp:
+        def __init__(self, body): self.content = body
+        def raise_for_status(self): pass
+
+    def fake_get(url, timeout=180):
+        if "climate.weather.gc.ca" in url:
+            return Resp(b"<!DOCTYPE html>\n<html><head><title>Historical Data</title></head></html>")
+        year = url.split("start_date=")[1][:4]
+        return Resp(json.dumps({"hourly": {"time": [f"{year}-01-01T00:00", f"{year}-01-01T01:00"],
+                                           "temperature_2m": [-4.0, -4.5], "precipitation": [0.0, 0.2]}}).encode())
+
+    monkeypatch.setattr(get_data, "DATA", tmp_path)
+    monkeypatch.setattr(get_data.requests, "get", fake_get)
+    w = get_data.get_weather()
+    last_year = (get_data.date.today() - get_data.timedelta(days=7)).year
+    assert len(w) == 2 * (last_year - get_data.FIRST_YEAR + 1)
+    assert list(w.columns) == ["datetime", "temp_c", "precip_mm"]
+    assert (tmp_path / "weather.csv").exists()
+    assert not list((tmp_path / "raw" / "weather").glob("*.csv"))  # web pages are not kept in the cache
