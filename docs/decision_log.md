@@ -6,8 +6,8 @@ before this file existed, use the date of the commit that shows the decision and
 
 | Date | Decision | Alternatives and why chosen | Phase and framework | Commit or link |
 |---|---|---|---|---|
-| | | | | |
-| | | | | |
+| 2026-12-08 | Pipeline data check: provisional 20% maximum broken-row share, with a CLI override | Replaces silent dropping of broken rows; intentionally filtered rows are counted separately. The default is provisional: team justification and validation against the real data are pending. | Data preparation / pipeline validation | [Data check](https://github.com/AradhyaMarya047/ttc-delay-triage/commit/fb37c9d99b0a154f26d984e33ede749445fee063) |
+| 2026-12-08 | Clearer data download and file-format error messages | Report unreadable inputs and skipped files rather than failing with an unclear message. Team confirmation of rationale pending. | Data ingestion / pipeline diagnostics | [Download changes](https://github.com/AradhyaMarya047/ttc-delay-triage/commit/df29f9f3af5a70269bd430344d1332fd36609df6) |
 | | | | | |
 | | | | | |
 | | | | | |

@@ -176,6 +176,12 @@ Paid endpoints need an `X-API-Key` header. Every call writes one usage log line 
 **Next:** switch to the official GTFS-realtime feed, use live bus positions to time recovery exactly, and map each delay's
 exact neighbourhood.
 
+## AI-use log
+
+| Date | Team member | AI tool | Files and use | Verification |
+|---|---|---|---|---|
+| 2026-12-08 | Aseem Syed | Claude; ChatGPT | Claude-assisted source files: `checks.py`, `train.py`, `test_checks.py`, `test_data.py`, `get_data.py`. ChatGPT reviewed and integrated the supplied files and ran tests. | Automated local run on the integrated repository: 58 passed. Aseem's own code walkthrough and real-data threshold validation remain to be completed. |
+
 ## 👥 Team
 
 | | Role |
