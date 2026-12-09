@@ -14,7 +14,7 @@ chosen value and why in docs/decision_log.md."""
 import pandas as pd
 
 REQUIRED = ["Date", "Time", "Route", "Incident", "Min Delay"]
-MAX_BAD_SHARE = 0.20  # default only. Override with train.py --max-bad-share
+MAX_BAD_SHARE = 0.05  # default only. Override with train.py --max-bad-share
 
 
 class DataCheckError(ValueError):
