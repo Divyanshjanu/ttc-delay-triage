@@ -23,7 +23,7 @@ and ranks the delays by **rider-minutes at stake**, live from TTC alerts.
   <br><sub>Our real page running on AWS (Dec 1, 2026). One click reads live TTC alerts and says, in plain English, where to send the spare bus.</sub>
 </p>
 
-## 💡 The idea in one line
+## The idea in one line
 
 ```
 impact  =  minutes the delay will probably still last  ×  riders stuck per minute
@@ -34,12 +34,12 @@ so multiplying puts them on the same scale.
 
 | Live example (Dec 1, 2026, 7:17 PM) | |
 |---|---|
-| 🚧 Route 29 Dufferin, detour for construction | already 171 min |
+| Route 29 Dufferin, detour for construction | already 171 min |
 | ⏱️ Likely still to go | **~43 min** (could be 6 to 151) |
-| 👥 Riders stuck per minute | **~19** |
-| 🎯 Impact | **835 rider-minutes → rank #1** |
+| Riders stuck per minute | **~19** |
+| Impact | **835 rider-minutes → rank #1** |
 
-## 📊 Results
+## Results
 
 Tested on **August to October 2026**, three months the model never saw during training.
 
@@ -52,40 +52,40 @@ Tested on **August to October 2026**, three months the model never saw during tr
 
 | Delay already going for | Simple rule | **Our model** | |
 |---|---|---|---|
-| 0 min (brand new) | 9.6 min | **7.8 min** | ✅ 19% better |
-| 5 min | 9.5 | **7.5** | ✅ 20% better |
-| 10 min | 10.9 | **9.5** | ✅ 12% better |
-| 20 min | 15.8 | **15.4** | ✅ 3% better |
-| 30 min | 35.7 | 35.9 | 🤝 a tie (nobody can call very long delays) |
+| 0 min (brand new) | 9.6 min | **7.8 min** | 19% better |
+| 5 min | 9.5 | **7.5** | 20% better |
+| 10 min | 10.9 | **9.5** | 12% better |
+| 20 min | 15.8 | **15.4** | 3% better |
+| 30 min | 35.7 | 35.9 | a tie (nobody can call very long delays) |
 
 | Check | Result | Target |
 |---|---|---|
-| Real outcome inside our P10–P90 range | **79.5%** | 75–85% ✅ |
-| Top-3 ranking accuracy | **0.901** (rule: 0.880) | beat the rule ✅ |
-| Share of top-3 spots for Neighbourhood Improvement Areas | 42.6% by riders, 47.7% equity-weighted | gap under 20 points ✅ |
-| Quality gate | **passed** | must pass to ship ✅ |
+| Real outcome inside our P10–P90 range | **79.5%** | 75–85% |
+| Top-3 ranking accuracy | **0.901** (rule: 0.880) | beat the rule |
+| Share of top-3 spots for Neighbourhood Improvement Areas | 42.6% by riders, 47.7% equity-weighted | gap under 20 points |
+| Quality gate | **passed** | must pass to ship |
 
-## ⚙️ How it works
+## How it works
 
 ```mermaid
 flowchart LR
-    subgraph Data["📦 Public data"]
+    subgraph Data["Public data"]
         D1[TTC bus delays<br/>2014 to 2026]
         D2[Hourly weather]
         D3[Riders per route<br/>+ schedule]
     end
-    subgraph Train["🧠 Training (laptop)"]
+    subgraph Train["Training (laptop)"]
         T1[Clean + group causes] --> T2[Landmark rows<br/>0·5·10·20·30 min]
         T2 --> T3[Quantile boosting<br/>P10 · P50 · P90]
         T3 --> T4{Quality gate}
     end
-    subgraph AWS["☁️ AWS"]
+    subgraph AWS["AWS"]
         A1[ECR image] --> A2[ECS Express Mode<br/>Fargate + HTTPS]
     end
     Data --> T1
     T4 -- passed --> A1
-    L[⚡ Live TTC alerts<br/>+ Toronto weather] --> A2
-    A2 --> U[👤 Web page + API<br/>with customer keys]
+    L[Live TTC alerts<br/>+ Toronto weather] --> A2
+    A2 --> U[Web page + API<br/>with customer keys]
 ```
 
 **The AI trick.** The data only stores each delay's total length. We cut every delay into snapshots at 0, 5, 10, 20 and
@@ -94,7 +94,7 @@ how the remaining time changes as a delay gets older. Three gradient-boosting mo
 high (P90) guess, so riders always see a range, never one exact promise. A fourth, cautious guess (P75) can be used for ranking
 with `RANK_BY=p75`; training reports which setting ranks the top 3 better.
 
-## 🚀 Run it in a container (3 commands)
+## Run it in a container (3 commands)
 
 ```bash
 git clone https://github.com/AradhyaMarya047/ttc-delay-triage.git && cd ttc-delay-triage
@@ -106,7 +106,7 @@ Open **http://localhost:8080**, click **Try an example**, then **Rank them**. AP
 A fresh clone has no trained model (it's too big for GitHub), so the build trains the small **demo** model on fake data.
 With `artifacts/` from `python train.py` in the folder, the same build uses the real model.
 
-## 🧪 Run the tests
+## Run the tests
 
 ```bash
 python -m pip install -r requirements-lock.txt pytest httpx geopandas
@@ -126,7 +126,7 @@ python train.py                 # must print "QUALITY GATE PASSED"
 **Deploy** (full steps in [DEPLOY.md](DEPLOY.md)): `lock_requirements.py` → `make_release.py` → build the image →
 ECS Express Mode on AWS (or Cloud Run / Azure Container Apps).
 
-## 🔌 API
+## API
 
 | Endpoint | What it does |
 |---|---|
@@ -139,26 +139,26 @@ ECS Express Mode on AWS (or Cloud Run / Azure Container Apps).
 
 Paid endpoints need an `X-API-Key` header. Every call writes one usage log line (customer, path, speed), ready for billing.
 
-## 🛡️ Built like a real product
+## Built like a real product
 
-- 🔑 **Customer keys:** no key, no access.
-- 🧾 **Usage logs:** one line per call, per customer.
-- 🧱 **Data check:** a delay file with too many broken rows (or a missing column) stops training with the reasons;
+- **Customer keys:** no key, no access.
+- **Usage logs:** one line per call, per customer.
+- **Data check:** a delay file with too many broken rows (or a missing column) stops training with the reasons;
   the API answers impossible input (letters as a route, a start time in the future, 999 °C) with a 422 that says why.
-- 🚦 **Quality gate:** a model that doesn't beat the rule is saved as "rejected" and can't be released.
-- 🏷️ **Versions and rollback:** every image has a tag, `/health` shows it, `switch_version.py v1.0` rolls back in seconds.
-- 🎬 **Replay snapshot:** `save_feed.py` keeps one real feed for demos when the live feed is quiet.
-- 📌 **Version lock:** the cloud runs the exact library versions the model was trained with.
-- 📡 **Live monitor:** with `LIVE_MONITOR=1` the app checks TTC alerts every minute and records how long each delay
+- **Quality gate:** a model that doesn't beat the rule is saved as "rejected" and can't be released.
+- **Versions and rollback:** every image has a tag, `/health` shows it, `switch_version.py v1.0` rolls back in seconds.
+- **Replay snapshot:** `save_feed.py` keeps one real feed for demos when the live feed is quiet.
+- **Version lock:** the cloud runs the exact library versions the model was trained with.
+- **Live monitor:** with `LIVE_MONITOR=1` the app checks TTC alerts every minute and records how long each delay
   really lasted next to the model's range (`/monitor`, a CSV, and one log line per finished delay).
-- 🔁 **Monthly retrain:** a GitHub Actions job downloads fresh data on the 2nd of every month, retrains, and keeps the model
+- **Monthly retrain:** a GitHub Actions job downloads fresh data on the 2nd of every month, retrains, and keeps the model
   only if it passes the quality gate.
-- 📈 **MLflow:** `python train.py --mlflow` logs every run (settings, scores per landmark and per cause), then `mlflow ui`.
-- ✅ **58 automated tests**, run by GitHub Actions on every push with the same locked versions as the image.
-- 📊 **Load test:** `locustfile.py` + `loadtest_table.py` (results in [docs/load_test_results.md](docs/load_test_results.md)).
-- 🔒 **Privacy:** no vehicle numbers and no rider data are stored.
+- **MLflow:** `python train.py --mlflow` logs every run (settings, scores per landmark and per cause), then `mlflow ui`.
+- **58 automated tests**, run by GitHub Actions on every push with the same locked versions as the image.
+- **Load test:** `locustfile.py` + `loadtest_table.py` (results in [docs/load_test_results.md](docs/load_test_results.md)).
+- **Privacy:** no vehicle numbers and no rider data are stored.
 
-## 🐛 Bugs we hit (and fixed)
+## Bugs we hit (and fixed)
 
 | Bug | Fix |
 |---|---|
@@ -169,7 +169,7 @@ Paid endpoints need an `X-API-Key` header. Every call writes one usage log line 
 | CI went red from Dec 2 | A test's fake TTC feed was pinned to Dec 1, so 4 hours later every fake alert was "too old". Now built from the current time. |
 | An 80%-broken file still trained a model | Cleaning silently dropped unreadable rows. Added `checks.py`, which stops training and lists the reasons. |
 
-## 📁 Project map
+## Project map
 
 | File | Job |
 |---|---|
@@ -185,7 +185,7 @@ Paid endpoints need an `X-API-Key` header. Every call writes one usage log line 
 | `test_*.py`, `conftest.py`, `.github/workflows/` | Tests, CI on every push, monthly retrain |
 | `docs/` | Report, [decision log](docs/decision_log.md), [runbook](docs/runbook.md), [model card](docs/model_card.md), [debt register](docs/debt_register.md), [as designed vs as built](docs/as_designed_vs_as_built.md), [load test](docs/load_test_results.md) |
 
-## ⚠️ Honest limits
+## Honest limits
 
 - At 30+ minutes the model is no better than the simple rule.
 - Riders per minute is an estimate: 2025 weekday ridership, spread across the day using the schedule.
@@ -197,11 +197,11 @@ Paid endpoints need an `X-API-Key` header. Every call writes one usage log line 
 **Next:** switch to the official GTFS-realtime feed, use live bus positions to time recovery exactly, and map each delay's
 exact neighbourhood.
 
-## 🗂️ Decision log
+## Decision log
 
 Every design decision, dated and linked to its commit: [docs/decision_log.md](docs/decision_log.md).
 
-## 🤖 AI-use log
+## AI-use log
 
 One log for the whole team. Generative AI was used for coding help, debugging, grammar and brainstorming.
 Decisions, analysis, maturity ratings and cost figures are the team's own.
@@ -210,7 +210,7 @@ Decisions, analysis, maturity ratings and cost figures are the team's own.
 |---|---|---|---|---|
 | Nov–Dec 2026 | Claude (Anthropic); ChatGPT (OpenAI) | Writing and fixing code; Help with Cloud Deployment; Final debugging; Grammar Check. | Code: `get_data.py`, `checks.py`, `features.py`, `model.py`, `metrics.py`, `train.py`, `triage.py`, `app.py`, `live.py`, `monitor.py`, `save_feed.py`, `switch_version.py`, `locustfile.py`, `loadtest_table.py`, `static/index.html`, all tests, `Dockerfile`, GitHub workflows. Writing: `README.md`, `DEPLOY.md`, `docs/` templates, slides | We ran every step ourselves: the full data download and training on the real data (quality gate passed, scores compared with the baseline), the automated tests (58 passing, also on GitHub Actions after every push), and a live deploy on AWS (checked `/health` and the live page, then deleted the service). Each member read the final files they committed. |
 
-## 👥 Team
+## Team
 
 | | Role |
 |---|---|
