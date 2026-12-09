@@ -101,7 +101,7 @@
       <label for="key">This service needs an access key</label>
       <div class="r"><input id="key" type="password" placeholder="Paste your key"><button class="btn" type="button" id="savekey">Save</button></div>
     </div>
-    <button class="btn live" type="button" id="live">⚡ Rank live TTC delays now</button>
+    <button class="btn live" type="button" id="live">Rank live TTC delays now</button>
     <p class="or"><a href="#" id="replay">or replay a saved TTC snapshot</a> · or type the delays yourself</p>
     <h2 id="in-title">1. What’s delayed right now?</h2>
     <p class="hint">Add each open delay. Not sure? Click <b>Try an example</b>.</p>
@@ -133,7 +133,7 @@
   <section aria-live="polite">
     <div id="results">
       <div class="empty">
-        <div class="big">🚌</div>
+        
         <b>Your ranked list shows up here.</b><br>
         Rank 1 = the delay that hurts the most riders, so it gets help first.
       </div>
@@ -257,7 +257,7 @@ function reason(top, list) {
 
 function render(ranked, causes, info = {}, meta = "") {
   if (!ranked.length) {
-    $("results").innerHTML = `<div class="empty"><div class="big">✅</div><b>No open bus delays to rank right now.</b><br>${meta}</div>`;
+    $("results").innerHTML = `<div class="empty"><b>No open bus delays to rank right now.</b><br>${meta}</div>`;
     return;
   }
   const top = ranked[0], next = ranked[1];
@@ -336,7 +336,7 @@ async function rankLive(replay = false) {
     err.textContent = "Couldn’t get live delays: " + e.message + ".";
     err.style.display = "block";
   } finally {
-    $("live").disabled = false; $("live").textContent = "⚡ Rank live TTC delays now";
+    $("live").disabled = false; $("live").textContent = "Rank live TTC delays now";
   }
 }
 
@@ -357,7 +357,7 @@ async function init() {
   setNow();
   try {
     const h = await (await fetch("/health")).json();
-    $("status").textContent = h.model_loaded ? "Model loaded ✓" : "Model not loaded";
+    $("status").textContent = h.model_loaded ? "Model loaded" : "Model not loaded";
     if (h.needs_key && !KEY) $("keybar").style.display = "block";
     $("status").className = "status " + (h.model_loaded ? "ok" : "bad");
   } catch { $("status").textContent = "Server not reachable"; $("status").className = "status bad"; }
@@ -372,6 +372,7 @@ async function init() {
 
 $("add").onclick = () => addDelay();
 $("example").onclick = () => {
+  $("error").style.display = "none";  // clear an old error from an earlier click
   $("delays").innerHTML = ""; $("clock").value = "08:30"; $("temp").value = "-5";
   EXAMPLE.forEach(([r, c, a]) => addDelay(r, c, a));
 };
