@@ -10,7 +10,7 @@ and ranks the delays by **rider-minutes at stake**, live from TTC alerts.
 ![FastAPI](https://img.shields.io/badge/FastAPI-API-009688?logo=fastapi&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)
 ![AWS](https://img.shields.io/badge/AWS-ECS%20Express%20Mode-FF9900)
-![Tests](https://img.shields.io/badge/tests-39%20passing-2EA44F)
+![Tests](https://img.shields.io/badge/tests-58%20passing-2EA44F)
 
 **708,270 real delays** · **19% less error than a simple rule** · **live on AWS**
 
@@ -94,16 +94,26 @@ how the remaining time changes as a delay gets older. Three gradient-boosting mo
 high (P90) guess, so riders always see a range, never one exact promise. A fourth, cautious guess (P75) can be used for ranking
 with `RANK_BY=p75`; training reports which setting ranks the top 3 better.
 
-## 🚀 Quick start
+## 🚀 Run it in a container (3 commands)
 
 ```bash
-pip install -r requirements.txt pytest httpx
-python -m pytest -q             # 39 tests: data, model, API, live mode, monitor, keys, speed
-python train.py --demo          # trains on built-in fake data, no downloads needed
-python -m uvicorn app:app --reload
+git clone https://github.com/AradhyaMarya047/ttc-delay-triage.git && cd ttc-delay-triage
+docker build --build-arg APP_VERSION=v1.0 -t ttc-triage:v1.0 .
+docker run -p 8080:8080 ttc-triage:v1.0
 ```
 
-Open **http://127.0.0.1:8000**, click **Try an example**, then **Rank them**. API docs are at `/docs`.
+Open **http://localhost:8080**, click **Try an example**, then **Rank them**. API docs are at `/docs`.
+A fresh clone has no trained model (it's too big for GitHub), so the build trains the small **demo** model on fake data.
+With `artifacts/` from `python train.py` in the folder, the same build uses the real model.
+
+## 🧪 Run the tests
+
+```bash
+python -m pip install -r requirements-lock.txt pytest httpx geopandas
+python -m pytest -q             # 58 tests: data check, model, API input checks, live + replay, monitor, keys, speed
+```
+
+Without Docker: `python train.py --demo` then `python -m uvicorn app:app --reload` (http://127.0.0.1:8000).
 
 **With the real data** (needs internet, takes a while):
 
@@ -120,12 +130,12 @@ ECS Express Mode on AWS (or Cloud Run / Azure Container Apps).
 
 | Endpoint | What it does |
 |---|---|
-| `GET /live` | Ranks every open TTC bus alert right now |
+| `GET /live` | Ranks every open TTC bus alert right now (`?replay=1` = the saved snapshot, for demos) |
 | `POST /triage` | Ranks a list of delays you send |
 | `POST /predict` | Remaining-time range for one delay |
 | `GET /model-info` | When the model was trained and how it scored |
 | `GET /monitor` | Predicted vs real on live delays that have finished (needs `LIVE_MONITOR=1`) |
-| `GET /health` | Is the service up and the model loaded? |
+| `GET /health` | Is the service up, which version is running, when was the model trained? |
 
 Paid endpoints need an `X-API-Key` header. Every call writes one usage log line (customer, path, speed), ready for billing.
 
@@ -133,14 +143,19 @@ Paid endpoints need an `X-API-Key` header. Every call writes one usage log line 
 
 - 🔑 **Customer keys:** no key, no access.
 - 🧾 **Usage logs:** one line per call, per customer.
+- 🧱 **Data check:** a delay file with too many broken rows (or a missing column) stops training with the reasons;
+  the API answers impossible input (letters as a route, a start time in the future, 999 °C) with a 422 that says why.
 - 🚦 **Quality gate:** a model that doesn't beat the rule is saved as "rejected" and can't be released.
+- 🏷️ **Versions and rollback:** every image has a tag, `/health` shows it, `switch_version.py v1.0` rolls back in seconds.
+- 🎬 **Replay snapshot:** `save_feed.py` keeps one real feed for demos when the live feed is quiet.
 - 📌 **Version lock:** the cloud runs the exact library versions the model was trained with.
 - 📡 **Live monitor:** with `LIVE_MONITOR=1` the app checks TTC alerts every minute and records how long each delay
   really lasted next to the model's range (`/monitor`, a CSV, and one log line per finished delay).
 - 🔁 **Monthly retrain:** a GitHub Actions job downloads fresh data on the 2nd of every month, retrains, and keeps the model
   only if it passes the quality gate.
 - 📈 **MLflow:** `python train.py --mlflow` logs every run (settings, scores per landmark and per cause), then `mlflow ui`.
-- ✅ **39 automated tests**, run by GitHub Actions on every push.
+- ✅ **58 automated tests**, run by GitHub Actions on every push with the same locked versions as the image.
+- 📊 **Load test:** `locustfile.py` + `loadtest_table.py` (results in [docs/load_test_results.md](docs/load_test_results.md)).
 - 🔒 **Privacy:** no vehicle numbers and no rider data are stored.
 
 ## 🐛 Bugs we hit (and fixed)
@@ -151,18 +166,24 @@ Paid endpoints need an `X-API-Key` header. Every call writes one usage log line 
 | 112,771 delays silently missing | 2025 files renamed `Route → Line`, `Location → Station`, `Incident → Code`. Mapped, plus 46 new cause codes. |
 | Canada region blocked | Our AWS organization's policy denied CloudShell there, so we deployed in Ohio (`us-east-2`). |
 | "Module not found" after installing | Two Pythons on one laptop. Always use `python -m pip`. |
+| CI went red from Dec 2 | A test's fake TTC feed was pinned to Dec 1, so 4 hours later every fake alert was "too old". Now built from the current time. |
+| An 80%-broken file still trained a model | Cleaning silently dropped unreadable rows. Added `checks.py`, which stops training and lists the reasons. |
 
 ## 📁 Project map
 
 | File | Job |
 |---|---|
 | `get_data.py`, `inspect_delays.py` | Download and check the public data |
+| `checks.py` | Pipeline data check: stops training on a broken delay file |
 | `features.py` | Cleaning, cause groups, landmark rows, riders per minute |
 | `model.py`, `metrics.py`, `train.py` | Baseline, quantile model, metrics, quality gate |
 | `triage.py`, `app.py`, `live.py`, `monitor.py` | Ranking, FastAPI service, live TTC mode, predicted-vs-real monitor |
 | `static/index.html` | The plain-English web page |
 | `lock_requirements.py`, `make_release.py`, `Dockerfile`, `DEPLOY.md` | Packaging and deployment |
-| `test_*.py`, `.github/workflows/` | Tests, CI on every push, monthly retrain |
+| `switch_version.py`, `save_feed.py` | Deploy or roll back an image version; save a replay snapshot |
+| `locustfile.py`, `loadtest_table.py` | Load test and its results table |
+| `test_*.py`, `conftest.py`, `.github/workflows/` | Tests, CI on every push, monthly retrain |
+| `docs/` | Report, [decision log](docs/decision_log.md), [runbook](docs/runbook.md), [model card](docs/model_card.md), [debt register](docs/debt_register.md), [as designed vs as built](docs/as_designed_vs_as_built.md), [load test](docs/load_test_results.md) |
 
 ## ⚠️ Honest limits
 
@@ -176,11 +197,20 @@ Paid endpoints need an `X-API-Key` header. Every call writes one usage log line 
 **Next:** switch to the official GTFS-realtime feed, use live bus positions to time recovery exactly, and map each delay's
 exact neighbourhood.
 
-## AI-use log
+## 🗂️ Decision log
+
+Every design decision, dated and linked to its commit: [docs/decision_log.md](docs/decision_log.md).
+
+## 🤖 AI-use log
+
+Generative AI was used for coding help, debugging, grammar and brainstorming only. Decisions, analysis, maturity
+ratings and cost figures are the team's own. [TEAM: fill in every row honestly; the course requires it]
 
 | Date | Team member | AI tool | Files and use | Verification |
 |---|---|---|---|---|
 | 2026-12-08 | Aseem Syed | Claude; ChatGPT | Claude-assisted source files: `checks.py`, `train.py`, `test_checks.py`, `test_data.py`, `get_data.py`. ChatGPT reviewed and integrated the supplied files and ran tests. | Automated local run on the integrated repository: 58 passed. Aseem's own code walkthrough and real-data threshold validation remain to be completed. |
+| | | | | |
+| | | | | |
 
 ## 👥 Team
 
