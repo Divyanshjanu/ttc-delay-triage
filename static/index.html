@@ -4,95 +4,130 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TTC Delay Triage</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
+  /* Route-line board: cool paper, ink text, one action blue, one stop-sign yellow for the bus that goes first.
+     The ranked list is drawn as a route line: rank 1 is the first stop. */
   :root {
-    --ink: #23262f; --sub: #5d6273; --line: #dcdfe8; --paper: #fbfaf7; --card: #ffffff;
-    --yellow: #ffd93d; --pink: #ff8fa3; --mint: #5fcfa0; --blue: #6fb6f5; --orange: #ff9f5a;
-    --soft-yellow: #fff3b8; --soft-mint: #d6f5e7; --soft-pink: #ffe0e7; --soft-blue: #dcecff;
+    --ink: #17202b; --slate: #5b6675; --paper: #f2f4f7; --card: #ffffff; --soft: #f6f7f9;
+    --rule: #e2e6eb; --go: #2350f5; --go-dark: #1a3cc0; --signal: #ffc22e; --signal-ink: #3d2c00; --red: #c4231b;
   }
   * { box-sizing: border-box; }
-  body {
-    margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink);
-    background: var(--paper) linear-gradient(#e8ecf4 1px, transparent 1px) 0 0 / 100% 28px;
-  }
-  h1, h2, h3 { font-family: Georgia, Cambria, serif; margin: 0; }
-  header { padding: 28px 32px 8px; max-width: 1240px; margin: 0 auto; display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap; }
-  header h1 { font-size: 34px; }
-  header p { margin: 4px 0 0; color: var(--sub); font-size: 18px; font-style: italic; font-family: Georgia, serif; }
-  .status { margin-left: auto; font-size: 13px; padding: 4px 12px; border-radius: 99px; background: var(--line); color: var(--sub); }
-  .status.ok { background: var(--soft-mint); color: #17613f; }
-  .status.bad { background: var(--soft-pink); color: #8a1f35; }
-  main { max-width: 1240px; margin: 0 auto; padding: 16px 32px 48px; display: grid; grid-template-columns: minmax(340px, 500px) 1fr; gap: 28px; }
-  @media (max-width: 900px) { main { grid-template-columns: 1fr; padding: 16px; } header { padding: 20px 16px 0; } }
-  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; box-shadow: 0 3px 10px rgba(0,0,0,.05); }
-  .panel h2 { font-size: 22px; margin-bottom: 4px; }
-  .hint { color: var(--sub); font-size: 14px; margin: 0 0 14px; }
-  label { font-size: 13px; font-weight: 600; color: var(--sub); display: block; margin-bottom: 4px; }
-  input, select { width: 100%; font: inherit; padding: 8px 10px; border: 1px solid #c9cdd9; border-radius: 8px; background: #fff; color: var(--ink); }
-  input:focus, select:focus { outline: 3px solid var(--soft-blue); border-color: var(--blue); }
-  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
-  .delay { position: relative; background: var(--soft-yellow); border-radius: 10px; padding: 14px 14px 12px; margin-bottom: 12px;
-           display: grid; grid-template-columns: 3fr 2fr; gap: 10px; transform: rotate(-.4deg); }
-  .delay:nth-child(even) { background: var(--soft-blue); transform: rotate(.4deg); }
+  body { margin: 0; background: var(--paper); color: var(--ink);
+         font: 16px/1.55 "Onest", "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { margin: 0; line-height: 1.15; }
+  a { color: var(--go); text-underline-offset: 3px; }
+  :focus-visible { outline: 3px solid var(--go); outline-offset: 2px; }
+
+  header { max-width: 1240px; margin: 0 auto; padding: 32px 32px 4px; }
+  .head { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+  header h1 { font-size: 34px; font-weight: 800; letter-spacing: -.025em; }
+  header p { margin: 4px 0 0; font-size: 19px; color: var(--slate); }
+  .accuracy { font-size: 14.5px; color: var(--slate); margin-top: 12px; max-width: 72ch; }
+  .status { margin-left: auto; font-size: 14px; font-weight: 500; color: var(--slate); background: var(--card); border: 1px solid var(--rule);
+            border-radius: 999px; padding: 6px 14px 6px 12px; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #9aa3ad; }
+  .status.ok::before { background: #1f9d63; }
+  .status.bad::before { background: #e5484d; }
+
+  main { max-width: 1240px; margin: 0 auto; padding: 24px 32px 48px; display: grid; grid-template-columns: minmax(330px, 430px) 1fr; gap: 28px; align-items: start; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; padding: 16px; } header { padding: 22px 16px 0; } }
+
+  .panel { background: var(--card); border-radius: 20px; padding: 24px; box-shadow: 0 1px 2px rgba(23,32,43,.06); }
+  .panel h2 { font-size: 19px; font-weight: 700; margin: 22px 0 2px; }
+  .hint { color: var(--slate); font-size: 15px; margin: 0 0 16px; }
+  label { font-size: 13.5px; font-weight: 500; color: var(--slate); display: block; margin-bottom: 5px; }
+  input, select { width: 100%; font: inherit; padding: 10px 12px; border: 1px solid #d3d9e0; border-radius: 10px; background: #fff; color: var(--ink); }
+  select { appearance: none; -webkit-appearance: none; padding-right: 34px; text-overflow: ellipsis;
+           background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%235b6675' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center; }
+  input:focus, select:focus { outline: 3px solid #c9d5fd; border-color: var(--go); }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+
+  .delay { position: relative; background: var(--soft); border-radius: 14px; padding: 14px 40px 14px 52px; margin-bottom: 10px;
+           display: grid; grid-template-columns: 1fr 104px; gap: 10px; }
   .delay .full { grid-column: 1 / -1; }
-  .delay .tag { position: absolute; top: -9px; left: 12px; background: var(--ink); color: #fff; font-size: 12px; font-weight: 700; padding: 1px 9px; border-radius: 99px; }
-  .remove { position: absolute; top: 6px; right: 8px; border: 0; background: none; font-size: 20px; line-height: 1; cursor: pointer; color: var(--sub); }
-  .remove:hover { color: #c0233f; }
+  .delay .tag { position: absolute; top: 14px; left: 14px; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center;
+                background: var(--ink); color: #fff; font-weight: 700; font-size: 14px; }
+  .remove { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; border: 0; border-radius: 8px; background: none; font-size: 22px; line-height: 1; cursor: pointer; color: var(--slate); }
+  .remove:hover { color: var(--red); background: #fff; }
+
   .buttons { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
-  button.btn { font: inherit; font-weight: 600; border-radius: 10px; padding: 10px 16px; cursor: pointer; border: 1px solid var(--ink); background: #fff; color: var(--ink); }
-  button.btn:hover { background: #f2f3f7; }
-  button.primary { background: var(--ink); color: #fff; flex: 1; font-size: 17px; }
-  button.primary:hover { background: #3a3f4d; }
-  button:disabled { opacity: .55; cursor: wait; }
-  .error { background: var(--soft-pink); border-radius: 10px; padding: 12px 14px; margin-top: 14px; display: none; }
-  .empty { text-align: center; color: var(--sub); padding: 60px 20px; border: 2px dashed var(--line); border-radius: 14px; background: rgba(255,255,255,.6); }
-  .empty .big { font-size: 46px; margin-bottom: 6px; }
-  .summary { background: var(--yellow); border-radius: 14px; padding: 18px 22px; margin-bottom: 18px; box-shadow: 0 3px 10px rgba(0,0,0,.07); }
-  .summary h2 { font-size: 26px; margin-bottom: 4px; }
-  .summary p { margin: 0; font-size: 17px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px 16px 92px; margin-bottom: 14px; position: relative;
-          box-shadow: 0 3px 10px rgba(0,0,0,.05); animation: drop .45s both; }
-  .card.first { border: 2px solid var(--ink); }
-  @keyframes drop { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
-  .rank { position: absolute; left: 18px; top: 18px; width: 56px; height: 56px; border-radius: 50%; border: 2px solid var(--ink);
-          display: grid; place-items: center; font: 700 22px Georgia, serif; }
-  .card h3 { font-size: 21px; }
-  .verdict { font-weight: 700; font-size: 14px; letter-spacing: .3px; text-transform: uppercase; margin: 2px 0 10px; }
-  .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 8px 0 12px; }
-  @media (max-width: 640px) { .facts { grid-template-columns: 1fr; } .card { padding-left: 20px; padding-top: 84px; } }
-  .fact { background: #f5f6fa; border-radius: 10px; padding: 10px 12px; }
-  .fact .num { font: 700 22px Georgia, serif; }
-  .fact .lbl { font-size: 13px; color: var(--sub); }
-  .bar { height: 12px; background: #eceef4; border-radius: 99px; overflow: hidden; }
-  .bar span { display: block; height: 100%; border-radius: 99px; width: 0; transition: width .9s ease; }
-  .barlbl { display: flex; justify-content: space-between; font-size: 13px; color: var(--sub); margin-top: 4px; }
-  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
-  .chip { font-size: 12px; padding: 2px 10px; border-radius: 99px; background: var(--soft-pink); }
-  .chip.info { background: var(--soft-blue); }
-  details { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; margin-top: 14px; }
-  summary { cursor: pointer; font-weight: 600; }
-  details ul { margin: 10px 0 0; padding-left: 20px; }
-  details li { margin-bottom: 6px; }
-  pre { background: var(--ink); color: #e9ecf3; padding: 14px; border-radius: 10px; overflow: auto; font-size: 13px; }
-  .accuracy { font-size: 14px; color: var(--sub); margin-top: 6px; max-width: 760px; }
-  button.live { width: 100%; font-size: 17px; background: var(--mint); border-color: var(--ink); margin-bottom: 14px; }
-  button.live:hover { background: #4fc093; }
-  .or { text-align: center; color: var(--sub); font-size: 13px; margin: -4px 0 12px; }
-  .keybar { display: none; background: var(--soft-blue); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; }
+  button.btn { font: inherit; font-weight: 500; border-radius: 10px; padding: 10px 16px; cursor: pointer; border: 1px solid #d3d9e0; background: #fff; color: var(--ink); }
+  button.btn:hover { border-color: var(--ink); }
+  button.primary { background: var(--ink); border-color: var(--ink); color: #fff; flex: 1; font-size: 17px; font-weight: 700; padding: 13px 16px; }
+  button.primary:hover { background: #2a3746; }
+  button.live { width: 100%; font-size: 17px; font-weight: 700; background: var(--go); border-color: var(--go); color: #fff; padding: 14px 16px; }
+  button.live:hover { background: var(--go-dark); border-color: var(--go-dark); }
+  button:disabled { opacity: .6; cursor: wait; }
+  .or { color: var(--slate); font-size: 14px; margin: 10px 0 0; }
+  .error { border-radius: 12px; background: #fdecea; color: #7a1a12; padding: 12px 14px; margin-top: 14px; display: none; }
+  .keybar { display: none; background: var(--soft); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; }
   .keybar .r { display: flex; gap: 8px; margin-top: 6px; }
-  .ttc-says { background: #f5f6fa; border-radius: 10px; padding: 8px 12px; font-size: 14px; margin-bottom: 10px; }
-  .meta { font-size: 13px; color: var(--sub); margin: -8px 0 14px; }
-  footer { text-align: center; color: var(--sub); font-size: 13px; padding: 0 16px 28px; }
+
+  .board { background: var(--card); border-radius: 20px; box-shadow: 0 1px 2px rgba(23,32,43,.06); overflow: hidden; }
+  .empty { padding: 64px 36px; color: var(--slate); font-size: 17px; max-width: 56ch; }
+  .empty b { display: block; color: var(--ink); font-size: 24px; font-weight: 700; letter-spacing: -.01em; margin-bottom: 8px; }
+  .summary { padding: 30px 32px 22px; }
+  .summary h2 { font-size: 31px; font-weight: 800; letter-spacing: -.025em; max-width: 24ch; }
+  .summary p { margin: 10px 0 0; font-size: 17px; color: var(--slate); max-width: 62ch; }
+  .meta { margin: 0 32px; padding: 10px 14px; font-size: 14px; color: var(--slate); background: var(--soft); border-radius: 10px; }
+
+  /* the route line */
+  .stops { padding: 14px 32px 26px; }
+  .row { position: relative; display: grid; grid-template-columns: 40px 1fr; gap: 0 20px; padding: 18px 0; }
+  .row::before { content: ""; position: absolute; left: 19px; top: 0; bottom: 0; width: 4px; background: var(--rule); }
+  .row:first-child::before { top: 34px; }
+  .row:last-child::before { bottom: calc(100% - 34px); }
+  .row:only-child::before { display: none; }
+  .pos { position: relative; z-index: 1; width: 40px; height: 40px; margin-top: 4px; border-radius: 50%; background: var(--card); border: 4px solid var(--ink);
+         display: grid; place-items: center; font-weight: 800; font-size: 15px; }
+  .row.first .pos { background: var(--signal); border-color: var(--signal); color: var(--signal-ink); width: 40px; height: 40px; box-shadow: 0 0 0 6px #fff3cf; }
+  .title { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .sign { background: var(--ink); color: #fff; font-size: 17px; font-weight: 800; border-radius: 8px; padding: 3px 10px; min-width: 44px; text-align: center; }
+  .row.first .sign { background: var(--signal); color: var(--signal-ink); }
+  .row h3 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
+  .why { font-size: 15px; color: var(--slate); margin: 6px 0 12px; }
+  .row.first .why b { color: var(--ink); font-weight: 700; }
+  .ttc-says { font-size: 15px; margin: 0 0 12px; padding: 10px 12px; background: var(--soft); border-radius: 10px; }
+  .facts { display: flex; flex-wrap: wrap; gap: 10px 36px; margin: 0 0 14px; }
+  .fact .num, .pos, .sign { font-variant-numeric: tabular-nums; }
+  .fact .num { font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
+  .fact .lbl { font-size: 14px; color: var(--slate); }
+  .bar { height: 8px; background: var(--soft); border-radius: 99px; overflow: hidden; max-width: 560px; }
+  .bar span { display: block; height: 100%; width: 0; background: #9aa5b2; border-radius: 99px; transition: width .8s cubic-bezier(.2,.7,.2,1); }
+  .row.first .bar span { background: var(--signal); }
+  .barlbl { display: flex; justify-content: space-between; font-size: 14px; color: var(--slate); margin-top: 6px; max-width: 560px; }
+  .barlbl b { color: var(--ink); font-weight: 700; }
+  .notes { margin: 10px 0 0; padding: 0; list-style: none; font-size: 14px; }
+  .notes li { color: #8a4b00; }
+  .notes li.info { color: var(--go-dark); }
+  @media (max-width: 640px) { .delay { grid-template-columns: 1fr; } .summary { padding: 24px 20px 16px; } .summary h2 { font-size: 26px; }
+                              .stops { padding: 8px 20px 20px; } .meta { margin: 0 20px; } .row { gap: 0 14px; }
+                              .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 12px; }
+                              .fact .num { font-size: 20px; } .fact .lbl { font-size: 13px; line-height: 1.35; } }
+  @media (prefers-reduced-motion: reduce) { .bar span { transition: none; } }
+
+  details { background: var(--card); border-radius: 14px; padding: 14px 18px; margin-top: 12px; box-shadow: 0 1px 2px rgba(23,32,43,.06); }
+  summary { cursor: pointer; font-weight: 500; }
+  details ul { margin: 10px 0 0; padding-left: 20px; max-width: 72ch; }
+  details li { margin-bottom: 6px; }
+  pre { background: var(--ink); color: #e6eaee; padding: 14px; overflow: auto; font-size: 13px; border-radius: 10px; }
+  footer { max-width: 1240px; margin: 0 auto; color: var(--slate); font-size: 14px; padding: 0 32px 32px; }
+  footer p { margin: 0 0 4px; }
 </style>
 </head>
 <body>
 <header>
-  <div>
-    <h1>TTC Delay Triage</h1>
-    <p>Which bus delay should get the spare bus first?</p>
-    <div class="accuracy" id="accuracy"></div>
+  <div class="head">
+    <div>
+      <h1>TTC Delay Triage</h1>
+      <p>Which bus delay should get the spare bus first?</p>
+      <div class="accuracy" id="accuracy"></div>
+    </div>
+    <span id="status" class="status">Checking the model</span>
   </div>
-  <span id="status" class="status">Checking the model…</span>
 </header>
 
 <main>
@@ -101,10 +136,10 @@
       <label for="key">This service needs an access key</label>
       <div class="r"><input id="key" type="password" placeholder="Paste your key"><button class="btn" type="button" id="savekey">Save</button></div>
     </div>
-    <button class="btn live" type="button" id="live">Rank live TTC delays now</button>
-    <p class="or"><a href="#" id="replay">or replay a saved TTC snapshot</a> · or type the delays yourself</p>
-    <h2 id="in-title">1. What’s delayed right now?</h2>
-    <p class="hint">Add each open delay. Not sure? Click <b>Try an example</b>.</p>
+    <button class="btn live" type="button" id="live">Rank live TTC delays</button>
+    <p class="or">No live delays right now? <a href="#" id="replay">Replay a saved TTC snapshot</a>.</p>
+    <h2 id="in-title">Or enter the delays yourself</h2>
+    <p class="hint">Add each open delay, or load four sample delays with <b>Try an example</b>.</p>
 
     <div class="row2">
       <div>
@@ -125,17 +160,16 @@
       <button class="btn" type="button" id="example">Try an example</button>
     </div>
     <div class="buttons" style="margin-top:12px">
-      <button class="btn primary" type="button" id="go">2. Rank them →</button>
+      <button class="btn primary" type="button" id="go">Rank these delays</button>
     </div>
     <div class="error" id="error" role="alert"></div>
   </section>
 
   <section aria-live="polite">
-    <div id="results">
+    <div id="results" class="board">
       <div class="empty">
-        
-        <b>Your ranked list shows up here.</b><br>
-        Rank 1 = the delay that hurts the most riders, so it gets help first.
+        <b>The ranked list appears here.</b>
+        The delay at the top strands the most rider-minutes, so it gets the spare bus first.
       </div>
     </div>
 
@@ -157,7 +191,10 @@
   </section>
 </main>
 
-<footer>Independent project, not affiliated with or endorsed by the TTC. Rankings are estimates to help a person decide. Data: Toronto Open Data, TTC.<br>INFT 41000 Final Project · Divyansh Janu, Mirza Mustafa Ali Khan, Aseem Syed, Aradhya Marya · API docs at <a href="/docs">/docs</a></footer>
+<footer>
+  <p>Independent student project, not affiliated with or endorsed by the TTC. Rankings are estimates to help a person decide. Data: Toronto Open Data, TTC, Open-Meteo.</p>
+  <p>INFT 41000 Final Project by Divyansh Janu, Mirza Mustafa Ali Khan, Aseem Syed and Aradhya Marya. API docs at <a href="/docs">/docs</a>.</p>
+</footer>
 
 <script>
 // Plain-language choices -> the text the model was trained on
@@ -173,7 +210,6 @@ const CAUSES = [
 ];
 const CAUSE_LABEL = Object.fromEntries(CAUSES);
 const EXAMPLE = [["36", "Diversion", 20], ["7", "Mechanical", 30], ["111", "Mechanical", 50], ["29", "Collision - TTC", 5]];
-const COLORS = ["--mint", "--blue", "--yellow", "--orange", "--pink"];
 let ROUTE_NAMES = {};
 let KEY = "";
 try { KEY = localStorage.getItem("ttcKey") || ""; } catch {}
@@ -200,7 +236,7 @@ const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate(
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const mins = (m) => (m < 1 ? "under 1" : String(Math.round(m)));
-const routeLabel = (r) => (ROUTE_NAMES[r] ? `Route ${r} · ${ROUTE_NAMES[r]}` : `Route ${r}`);
+const routeLabel = (r) => (ROUTE_NAMES[r] ? `Route ${r}, ${ROUTE_NAMES[r]}` : `Route ${r}`);
 
 function addDelay(route = "", cause = "Mechanical", ago = 10) {
   const box = document.createElement("div");
@@ -217,7 +253,7 @@ function addDelay(route = "", cause = "Mechanical", ago = 10) {
       <select class="cause">${CAUSES.map(([v, l]) => `<option value="${esc(v)}" ${v === cause ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>
     </div>
     <div>
-      <label>Minutes since it started</label>
+      <label>Minutes so far</label>
       <input class="ago" type="number" min="0" max="600" value="${ago}">
     </div>`;
   box.querySelector(".remove").onclick = () => { box.remove(); renumber(); };
@@ -225,7 +261,10 @@ function addDelay(route = "", cause = "Mechanical", ago = 10) {
   renumber();
 }
 function renumber() {
-  document.querySelectorAll(".delay .tag").forEach((t, i) => (t.textContent = `Delay ${String.fromCharCode(65 + i)}`));
+  document.querySelectorAll(".delay .tag").forEach((t, i) => {
+    const letter = String.fromCharCode(65 + i);
+    t.textContent = letter; t.title = `Delay ${letter}`; t.setAttribute("aria-label", `Delay ${letter}`);
+  });
 }
 function setNow() { const d = new Date(); $("clock").value = `${pad(d.getHours())}:${pad(d.getMinutes())}`; }
 
@@ -249,6 +288,7 @@ function readForm() {
 
 function reason(top, list) {
   const most = (k) => list.every((r) => top[k] >= r[k]);
+  if (list.length === 1) return "it’s the only open bus delay right now";
   if (most("riders_per_min") && most("p50")) return "it’s on the busiest route and is likely to last the longest";
   if (most("riders_per_min")) return "it’s on the busiest route, so the most people are stuck";
   if (most("p50")) return "it’s likely to last the longest";
@@ -257,7 +297,7 @@ function reason(top, list) {
 
 function render(ranked, causes, info = {}, meta = "") {
   if (!ranked.length) {
-    $("results").innerHTML = `<div class="empty"><b>No open bus delays to rank right now.</b><br>${meta}</div>`;
+    $("results").innerHTML = `<div class="empty"><b>No open bus delays to rank right now.</b>${meta}</div>`;
     return;
   }
   const top = ranked[0], next = ranked[1];
@@ -267,34 +307,34 @@ function render(ranked, causes, info = {}, meta = "") {
     const x = top.impact / next.impact;
     compare = x >= 1.15 ? ` It affects about ${x.toFixed(1)}× more rider-minutes than the next one.` : " The next one is close behind, so keep an eye on both.";
   }
-  const verdicts = ["Send help here first", "Next in line", "Can wait a little", "Can wait"];
   const cards = ranked.map((r, i) => {
     const hard = r.p90 >= 3 * Math.max(r.p50, 1);
-    const color = `var(${COLORS[i % COLORS.length]})`;
+    const live = info[r.delay_id];
+    const cause = live ? (live.ttc_cause || "Live alert") : `Delay ${r.delay_id}, ${CAUSE_LABEL[causes[r.delay_id]] || "cause not given"}`;
+    const name = ROUTE_NAMES[r.route] || `Route ${r.route}`;
     return `
-    <article class="card ${i === 0 ? "first" : ""}" style="animation-delay:${i * 120}ms">
-      <div class="rank" style="background:${color}">#${r.rank}</div>
-      <h3>${esc(routeLabel(r.route))}</h3>
-      <div class="verdict">${verdicts[Math.min(i, 3)]} · ${info[r.delay_id] ? esc(info[r.delay_id].ttc_cause || "Live alert") : `Delay ${esc(r.delay_id)} · ${esc(CAUSE_LABEL[causes[r.delay_id]] || "")}`}</div>
-      ${info[r.delay_id] && info[r.delay_id].title ? `<div class="ttc-says"><b>TTC says:</b> ${esc(info[r.delay_id].title)}</div>` : ""}
-      <div class="facts">
-        <div class="fact"><div class="num">~${mins(r.p50)} min</div><div class="lbl">likely more minutes<br>(could be ${mins(r.p10)}–${mins(r.p90)})</div></div>
-        <div class="fact"><div class="num">~${Math.round(r.riders_per_min)}</div><div class="lbl">riders stuck<br>every minute</div></div>
-        <div class="fact"><div class="num">${Math.round(r.elapsed)} min</div><div class="lbl">already going on</div></div>
-      </div>
-      <div class="bar"><span data-w="${(100 * r.impact / maxImpact).toFixed(1)}" style="background:${color}"></span></div>
-      <div class="barlbl"><span>Impact</span><b>${Math.round(r.impact).toLocaleString()} rider-minutes</b></div>
-      <div class="chips">
-        ${hard ? '<span class="chip">Hard to predict: could run much longer</span>' : ""}
-        ${r.riders_known ? "" : '<span class="chip info">No rider data for this route, so we used a typical number</span>'}
+    <article class="row ${i === 0 ? "first" : ""}">
+      <div class="pos" aria-label="Rank ${r.rank}">${r.rank}</div>
+      <div>
+        <div class="title"><span class="sign" aria-label="Route ${esc(r.route)}">${esc(r.route)}</span><h3>${esc(name)}</h3></div>
+        <div class="why">${i === 0 ? "<b>Send help here first.</b> " : ""}${esc(cause)}</div>
+        ${live && live.title ? `<p class="ttc-says">TTC says: ${esc(live.title)}</p>` : ""}
+        <div class="facts">
+          <div class="fact"><div class="num">${mins(r.p50)} min</div><div class="lbl">likely still to go (${mins(r.p10)} to ${mins(r.p90)})</div></div>
+          <div class="fact"><div class="num">${Math.round(r.riders_per_min)}</div><div class="lbl">riders stuck each minute</div></div>
+          <div class="fact"><div class="num">${Math.round(r.elapsed)} min</div><div class="lbl">already going on</div></div>
+        </div>
+        <div class="bar"><span data-w="${(100 * r.impact / maxImpact).toFixed(1)}"></span></div>
+        <div class="barlbl"><span>Impact</span><b>${Math.round(r.impact).toLocaleString()} rider-minutes</b></div>
+        ${hard || !r.riders_known ? `<ul class="notes">${hard ? "<li>Hard to predict: this one could run much longer.</li>" : ""}${r.riders_known ? "" : '<li class="info">No rider count for this route, so a typical number was used.</li>'}</ul>` : ""}
       </div>
     </article>`;
   }).join("");
   $("results").innerHTML = `
     <div class="summary">
       <h2>Send the spare bus to ${esc(routeLabel(top.route))} first.</h2>
-      <p>Why? ${cap(reason(top, ranked))}.${compare}</p>
-    </div>${meta ? `<div class="meta">${meta}</div>` : ""}${cards}`;
+      <p>${cap(reason(top, ranked))}.${compare}</p>
+    </div>${meta ? `<div class="meta">${meta}</div>` : ""}<div class="stops">${cards}</div>`;
   requestAnimationFrame(() => setTimeout(() => document.querySelectorAll(".bar span").forEach((s) => (s.style.width = s.dataset.w + "%")), 60));
 }
 
@@ -313,7 +353,7 @@ async function rank() {
     err.textContent = "Couldn’t rank the delays: " + e.message + ".";
     err.style.display = "block";
   } finally {
-    $("go").disabled = false; $("go").textContent = "2. Rank them →";
+    $("go").disabled = false; $("go").textContent = "Rank these delays";
   }
 }
 
@@ -328,15 +368,17 @@ async function rankLive(replay = false) {
     const at = new Date(data.fetched_at);
     const when = at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
     const source = data.replay ? `Replay of TTC alerts saved on ${at.toLocaleDateString()} at ${when} (not live)` : `Live from TTC alerts at ${when}`;
-    const meta = source + (data.temp_c != null ? ` · ${Math.round(data.temp_c)}°C in Toronto` : "") +
-                 ` · ${data.open_bus_delays} open bus delay${data.open_bus_delays === 1 ? "" : "s"} ranked` + (skipped ? ` · ${skipped} other alert${skipped === 1 ? "" : "s"} left out (subway/streetcar, elevators, or older than 4 h)` : "");
+    const parts = [source + (data.temp_c != null ? `, ${Math.round(data.temp_c)}°C in Toronto` : "") + "."];
+    parts.push(`${data.open_bus_delays} open bus delay${data.open_bus_delays === 1 ? "" : "s"} ranked.`);
+    if (skipped) parts.push(`${skipped} other alert${skipped === 1 ? " was" : "s were"} left out (subway, streetcar, elevators, or older than 4 hours).`);
+    const meta = parts.join(" ");
     render(data.ranked, {}, info, meta);
     if (window.innerWidth < 900) $("results").scrollIntoView({ behavior: "smooth" });
   } catch (e) {
     err.textContent = "Couldn’t get live delays: " + e.message + ".";
     err.style.display = "block";
   } finally {
-    $("live").disabled = false; $("live").textContent = "Rank live TTC delays now";
+    $("live").disabled = false; $("live").textContent = "Rank live TTC delays";
   }
 }
 
