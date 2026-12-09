@@ -1,0 +1,40 @@
+# Decision log
+
+One row per decision, added **on the day it is made**, in the same commit as the change (or linked to the commit,
+issue or PR). The panel compares these dates with the commit history, so never back-date a row: for decisions made
+before this file existed, use the date of the commit that shows the decision and link that commit.
+
+| Date | Decision | Alternatives and why chosen | Phase and framework | Commit or link |
+|---|---|---|---|---|
+| | | | | |
+| | | | | |
+| | | | | |
+| | | | | |
+| | | | | |
+| | | | | |
+| | | | | |
+| | | | | |
+| | | | | |
+| | | | | |
+
+## Decisions visible in the code that may need a row
+
+These are topics only. The date, the alternatives and the reason must come from the team and the commit history.
+
+- Cloud provider and service (AWS ECS Express Mode) and region (us-east-2)
+- Mapping the 2025 file columns (Line, Station, Code) and the new cause codes into the same cause groups
+- Cause groups (about 8) and how unknown codes fall back to their family letter
+- Landmarks at 0, 5, 10, 20, 30 minutes
+- Quantile gradient boosting (P10, P50, P90) and adding P75 for `RANK_BY`
+- Quality gate rules (beat the rule at minute 0, not more than 5% worse elsewhere, coverage 70 to 90%)
+- Test set = last 3 months
+- Riders per minute from 2025 weekday boardings spread by schedule trips per hour
+- NIA flag at route level (30% of stops) instead of geocoding each delay
+- Live source: alerts.ttc.ca JSON instead of the official GTFS-realtime feed
+- "Delay over" = alert gone from the feed for 2 polls, instead of live bus positions
+- Monthly retrain on a schedule; deploying stays a human step
+- API keys per customer, usage log per request
+- Version lock of Python and scikit-learn between training and the image
+- Data check limit (`--max-bad-share`, default 20%) and the API input limits (temperature, precipitation, 24 h age)
+- Replay snapshot as the demo backup
+- Image version tags and the rollback method
