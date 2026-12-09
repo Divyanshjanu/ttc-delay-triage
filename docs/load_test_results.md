@@ -1,7 +1,7 @@
 # Load test results
 
-**Where it ran:** [TEAM: laptop in Docker, or the AWS URL] · **Date:** [TEAM] · **Image version:** [TEAM: from /health]
-**SLO targets:** p95 latency ≤ [TEAM] ms, error rate ≤ [TEAM]%
+**Where it ran:** local Docker Desktop, MacBook Air M3, container on localhost:8080 (demo model) · **Date:** 2026-12-09 · **Image version:** v1.0
+**SLO targets:** p95 latency ≤ 300 ms, error rate ≤ 1% (for /triage with 10 delays) · Each level ran for 60 s
 
 How to run (each level writes its own CSV):
 ```bash
@@ -16,8 +16,10 @@ If the service needs a key: `LOAD_API_KEY=...` in the same terminal.
 
 | Concurrent users | p95 latency | Error rate | Throughput (req/s) | Meets SLO? (yes/no) |
 |---|---|---|---|---|
-| | | | | |
-| | | | | |
-| | | | | |
+| 1 | 91 ms | 0.00% | 0.5 | yes |
+| 10 | 150 ms | 0.00% | 4.1 | yes |
+| 50 | 210 ms | 0.00% | 19.8 | yes |
+
+AWS (us-east-2): not tested yet.
 
 **What we learned and what we changed:** [TEAM]
