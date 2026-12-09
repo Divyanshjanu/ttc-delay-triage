@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import sklearn
+from checks import MAX_BAD_SHARE, DataCheckError, check_delays
 from features import attach_nia, attach_rpm, build_rpm_table, clean_delays, default_trips, make_landmark_rows
 from metrics import evaluate, nia_share_top3, precision_at_3
 from model import MedianBaseline, RemainingTimeModel
@@ -26,7 +27,11 @@ def quality_gate(results, overall):
     return problems
 
 
-def run(raw, boardings, trips, out="artifacts", days_test_months=3, log_mlflow=False, route_nia=None, code_key=None, force=False):
+def run(raw, boardings, trips, out="artifacts", days_test_months=3, log_mlflow=False, route_nia=None, code_key=None, force=False,
+        max_bad_share=MAX_BAD_SHARE):
+    check = check_delays(raw, max_bad_share)  # raises DataCheckError (and stops training) on a broken file
+    print(f"data check passed: {check['broken_rows']:,} of {check['rows']:,} rows broken ({check['broken_share']:.1%}, "
+          f"limit {max_bad_share:.0%}); filtered on purpose: {check['filtered_by_reason'] or 'none'}")
     df = clean_delays(raw, code_key)
     rpm = build_rpm_table(boardings, trips)
     n = len(df)  # keep only routes we have ridership for (also drops junk route numbers in old files)
@@ -100,6 +105,7 @@ def run(raw, boardings, trips, out="artifacts", days_test_months=3, log_mlflow=F
         print("QUALITY GATE PASSED: model beats the simple rule and its ranges are honest.")
     out = Path(out); out.mkdir(exist_ok=True)
     versions = {"trained_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "python": platform.python_version(),
+                "data_check": check,
                 "sklearn": sklearn.__version__, "pandas": pd.__version__, "numpy": np.__version__,
                 "train_rows": int(len(train)), "test_rows": int(len(test)), "test_months": days_test_months,
                 "test_from": str(cutoff.date()), "test_to": str(df.start.max().date()), "gate_passed": not problems}
@@ -130,6 +136,7 @@ if __name__ == "__main__":
     ap.add_argument("--demo", action="store_true"); ap.add_argument("--delays", default="data/delays.csv"); ap.add_argument("--boardings", default="data/boardings_2025.csv")
     ap.add_argument("--trips", default="data/trips.csv"); ap.add_argument("--out", default="artifacts"); ap.add_argument("--mlflow", action="store_true")
     ap.add_argument("--force", action="store_true", help="save even if the quality gate fails")
+    ap.add_argument("--max-bad-share", type=float, default=MAX_BAD_SHARE, help="stop if more than this share of rows is broken")
     a = ap.parse_args()
     if a.demo:
         from demo_data import make_demo
@@ -142,5 +149,11 @@ if __name__ == "__main__":
             print("no trips file -> using a rough hourly shape (run get_data.py gtfs for the real schedule)"); t = default_trips(b)
     nia = pd.read_csv("data/route_nia.csv") if (not a.demo and Path("data/route_nia.csv").exists()) else None
     ck = pd.read_csv("data/code_key.csv") if (not a.demo and Path("data/code_key.csv").exists()) else None
-    *_, problems = run(raw, b, t, a.out, log_mlflow=a.mlflow, route_nia=nia, code_key=ck, force=a.force)
+    try:
+        *_, problems = run(raw, b, t, a.out, log_mlflow=a.mlflow, route_nia=nia, code_key=ck, force=a.force,
+                           max_bad_share=a.max_bad_share)
+    except DataCheckError as e:
+        print(e)
+        print("Nothing was trained or saved.")
+        sys.exit(2)
     sys.exit(1 if problems and not a.force else 0)

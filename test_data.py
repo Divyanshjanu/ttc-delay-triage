@@ -49,7 +49,9 @@ def test_attach_nia_and_route_filter():
 
 
 def test_nia_routes_with_a_tiny_map(tmp_path, monkeypatch):
-    import json, get_data
+    import json, pytest
+    pytest.importorskip("geopandas")  # optional dependency: skipped (not failed) on a machine without it
+    import get_data
     poly = {"type": "FeatureCollection", "features": [{"type": "Feature", "properties": {}, "geometry": {
         "type": "Polygon", "coordinates": [[[-79.5, 43.7], [-79.4, 43.7], [-79.4, 43.8], [-79.5, 43.8], [-79.5, 43.7]]]}}]}
     (tmp_path / "nia.geojson").write_text(json.dumps(poly))
