@@ -21,7 +21,7 @@
   a { color: var(--go); text-underline-offset: 3px; }
   :focus-visible { outline: 3px solid var(--go); outline-offset: 2px; }
 
-  header { max-width: 1240px; margin: 0 auto; padding: 32px 32px 4px; }
+  header { max-width: 1360px; margin: 0 auto; padding: 32px 32px 4px; }
   .head { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
   header h1 { font-size: 34px; font-weight: 800; letter-spacing: -.025em; }
   header p { margin: 4px 0 0; font-size: 19px; color: var(--slate); }
@@ -32,7 +32,7 @@
   .status.ok::before { background: #1f9d63; }
   .status.bad::before { background: #e5484d; }
 
-  main { max-width: 1240px; margin: 0 auto; padding: 24px 32px 48px; display: grid; grid-template-columns: minmax(330px, 430px) 1fr; gap: 28px; align-items: start; }
+  main { max-width: 1360px; margin: 0 auto; padding: 24px 32px 48px; display: grid; grid-template-columns: minmax(330px, 440px) 1fr; gap: 28px; align-items: start; }
   @media (max-width: 900px) { main { grid-template-columns: 1fr; padding: 16px; } header { padding: 22px 16px 0; } }
 
   .panel { background: var(--card); border-radius: 20px; padding: 24px; box-shadow: 0 1px 2px rgba(23,32,43,.06); }
@@ -92,6 +92,7 @@
   .facts { display: flex; flex-wrap: wrap; gap: 10px 36px; margin: 0 0 14px; }
   .fact .num, .pos, .sign { font-variant-numeric: tabular-nums; }
   .fact .num { font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
+  .qtag { font-size: 13px; font-weight: 700; color: var(--slate); vertical-align: middle; }
   .fact .lbl { font-size: 14px; color: var(--slate); }
   .bar { height: 8px; background: var(--soft); border-radius: 99px; overflow: hidden; max-width: 560px; }
   .bar span { display: block; height: 100%; width: 0; background: #9aa5b2; border-radius: 99px; transition: width .8s cubic-bezier(.2,.7,.2,1); }
@@ -109,24 +110,24 @@
   /* ops strip */
   .head > div:first-child { flex: 1 1 480px; }
   .ops { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; max-width: 560px; }
-  .pill { font-size: 13.5px; font-weight: 500; color: var(--slate); background: var(--card); border: 1px solid var(--rule);
+  .pill { font-size: 15px; font-weight: 500; color: var(--slate); background: var(--card); border: 1px solid var(--rule);
           border-radius: 999px; padding: 5px 12px; white-space: nowrap; }
   .pill.ver { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 700; }
-  .ops .status { margin-left: 0; }
+  .ops .status { margin-left: 0; font-size: 15px; }
 
   /* dispatch simulator */
   .controls { background: var(--card); border-radius: 20px; box-shadow: 0 1px 2px rgba(23,32,43,.06); padding: 16px 20px; margin-bottom: 14px;
               display: grid; grid-template-columns: auto 1fr; gap: 14px 28px; align-items: end; }
   .controls .ctl.wide { grid-column: 1 / -1; }
   .controls[hidden] { display: none; }
-  .ctl label { margin-bottom: 6px; }
+  .ctl label { margin-bottom: 6px; font-size: 15px; }
   .seg { display: inline-flex; background: var(--soft); border-radius: 10px; padding: 3px; gap: 2px; }
-  .seg button { font: inherit; font-size: 14.5px; font-weight: 500; border: 0; background: none; color: var(--slate); border-radius: 8px; padding: 6px 12px; cursor: pointer; white-space: nowrap; }
+  .seg button { font: inherit; font-size: 16px; font-weight: 500; border: 0; background: none; color: var(--slate); border-radius: 8px; padding: 6px 12px; cursor: pointer; white-space: nowrap; }
   .seg button.on { background: var(--card); color: var(--ink); font-weight: 700; box-shadow: 0 1px 2px rgba(23,32,43,.12); }
   .slider { display: flex; align-items: center; gap: 12px; }
   .slider input { padding: 0; border: 0; accent-color: var(--go); flex: 1; min-width: 120px; }
   .slider output { font-weight: 700; min-width: 44px; text-align: right; }
-  .ctlnote { grid-column: 1 / -1; font-size: 13.5px; color: #8a4b00; margin: -4px 0 0; }
+  .ctlnote { grid-column: 1 / -1; font-size: 14.5px; color: #8a4b00; margin: -4px 0 0; }
   .ctlnote:empty { display: none; }
   @media (max-width: 640px) { .controls { grid-template-columns: 1fr; } }
   .gain { margin: 0 32px 6px; padding: 14px 16px; border-radius: 12px; background: #eef2ff; color: #1e2a55; font-size: 15.5px; }
@@ -143,12 +144,16 @@
   .ticket:hover { border-color: var(--ink); }
   @media (max-width: 640px) { .gain { margin: 0 20px 6px; } }
 
+  .manual { transition: opacity .2s; }
+  body.live-mode .manual { opacity: .45; }
+  .livecue { display: none; font-size: 14px; color: var(--go-dark); margin: 14px 0 0; }
+  body.live-mode .livecue { display: block; }
   details { background: var(--card); border-radius: 14px; padding: 14px 18px; margin-top: 12px; box-shadow: 0 1px 2px rgba(23,32,43,.06); }
   summary { cursor: pointer; font-weight: 500; }
   details ul { margin: 10px 0 0; padding-left: 20px; max-width: 72ch; }
   details li { margin-bottom: 6px; }
   pre { background: var(--ink); color: #e6eaee; padding: 14px; overflow: auto; font-size: 13px; border-radius: 10px; }
-  footer { max-width: 1240px; margin: 0 auto; color: var(--slate); font-size: 14px; padding: 0 32px 32px; }
+  footer { max-width: 1360px; margin: 0 auto; color: var(--slate); font-size: 14px; padding: 0 32px 32px; }
   footer p { margin: 0 0 4px; }
 </style>
 </head>
@@ -177,10 +182,11 @@
     </div>
     <button class="btn live" type="button" id="live">Rank live TTC delays</button>
     <p class="or">No live delays right now? <a href="#" id="replay">Replay a saved TTC snapshot</a>.</p>
-    <h2 id="in-title">Or enter the delays yourself</h2>
-    <p class="hint">Add each open delay, or load four sample delays with <b>Try an example</b>.</p>
+    <p class="livecue">Showing live TTC delays on the right. The form below is for your own delays.</p>
+    <h2 id="in-title" class="manual">Or enter the delays yourself</h2>
+    <p class="hint manual">Add each open delay, or load four sample delays with <b>Try an example</b>.</p>
 
-    <div class="row2">
+    <div class="row2 manual">
       <div>
         <label for="clock">Time right now</label>
         <input id="clock" type="time">
@@ -191,10 +197,10 @@
       </div>
     </div>
 
-    <div id="delays"></div>
+    <div id="delays" class="manual"></div>
     <datalist id="route-list"></datalist>
 
-    <div class="buttons">
+    <div class="buttons manual">
       <button class="btn" type="button" id="add">+ Add a delay</button>
       <button class="btn" type="button" id="example">Try an example</button>
     </div>
@@ -381,14 +387,15 @@ function draw(animate = false) {
   let gain;
   if (k >= rows.length) gain = `With ${SIM.k} spare bus${SIM.k === 1 ? "" : "es"}${SIM.k > rows.length ? ` and ${rows.length} open delay${rows.length === 1 ? "" : "s"}` : ""}, every open delay gets one.`;
   else if (ai - rule < 0.5) gain = `With ${k} spare bus${k === 1 ? "" : "es"}, this ranking and the oldest-delay-first rule send them to the same places.`;
-  else gain = `With ${k} spare bus${k === 1 ? "" : "es"}, this ranking covers <b>${fmt(ai)} rider-minutes</b> at stake; sending ${k === 1 ? "it to the oldest delay" : "them to the oldest delays"} covers ${fmt(rule)}: <b>${fmt(ai - rule)} more (+${rule > 0 ? Math.round(100 * (ai - rule) / rule) : 100}%)</b>.`;
+  else gain = `With ${k} spare bus${k === 1 ? "" : "es"}, this ranking covers <b>${fmt(ai)} rider-minutes</b> at stake; sending ${k === 1 ? "it to the oldest delay" : "them to the oldest delays"} covers ${fmt(rule)}: <b>${fmt(ai - rule)} more${rule <= 0 ? "" : ai / rule > 6 ? ` (about ${Math.round(ai / rule)}×)` : ` (+${Math.round(100 * (ai - rule) / rule)}%)`}</b>.`;
   const tested = SIM.tested ? ` On 3 months it never saw, the model picked the true top 3 in ${SIM.tested}.` : "";
   const gainBox = `<div class="gain">${gain}<small>By the model’s own ${QNAME[q]} estimate${boost ? ", before the equity boost" : ""}.${tested}</small></div>`;
 
   let compare = "";
-  if (k === 1 && next && next.score > 0) {
-    const x = top.score / next.score;
-    compare = x >= 1.15 ? ` It affects about ${x.toFixed(1)}× more rider-minutes than the next one.` : " The next one is close behind, so keep an eye on both.";
+  if (k === 1 && next && next.impact > 0) {
+    const x = top.impact / next.impact;
+    if (x < 1) compare = ` It ranks first only because of the +${boost}% NIA boost; the next one has more rider-minutes.`;
+    else compare = x >= 1.15 ? ` It affects about ${x.toFixed(1)}× more rider-minutes than the next one${boost && (top.boosted || next.boosted) ? ` (before the +${boost}% NIA boost)` : ""}.` : " The next one is close behind, so keep an eye on both.";
   }
   const names = sent.map((r) => (ROUTE_NAMES[r.route] ? `Route ${r.route} (${ROUTE_NAMES[r.route]})` : `Route ${r.route}`));
   const head = k === 1 ? `Send the spare bus to ${names[0]} first.`
@@ -408,7 +415,8 @@ function draw(animate = false) {
         <div class="why">${i === 0 ? "<b>Send help here first.</b> " : ""}${esc(cause)}</div>
         ${live && live.title ? `<p class="ttc-says">TTC says: ${esc(live.title)}</p>` : ""}
         <div class="facts">
-          <div class="fact"><div class="num">${mins(r.p50)} min</div><div class="lbl">likely still to go (${mins(r.p10)} to ${mins(r.p90)})</div></div>
+          ${q === "p50" ? `<div class="fact"><div class="num">${mins(r.p50)} min</div><div class="lbl">likely still to go (${mins(r.p10)} to ${mins(r.p90)})</div></div>`
+            : `<div class="fact"><div class="num">${mins(r[q])} min <span class="qtag">${q.toUpperCase()}</span></div><div class="lbl">typical ${mins(r.p50)} min, range ${mins(r.p10)} to ${mins(r.p90)}</div></div>`}
           <div class="fact"><div class="num">${Math.round(r.riders_per_min)}</div><div class="lbl">riders stuck each minute</div></div>
           <div class="fact"><div class="num">${Math.round(r.elapsed)} min</div><div class="lbl">already going on</div></div>
         </div>
@@ -459,10 +467,10 @@ function pick(groupId, attr, key, parse) {
   });
 }
 function noteFor() {
-  const parts = [];
-  if (SIM.q !== "p50") parts.push("What-if: the fairness check was run for P50 ranking only.");
-  if (SIM.boost > 0) parts.push("What-if: the service itself never changes the weighting; this boost is the dispatcher’s choice.");
-  $("ctlnote").textContent = parts.join(" ");
+  const q = SIM.q !== "p50", b = SIM.boost > 0;
+  $("ctlnote").textContent = q && b ? "What-if view only: fairness was checked for P50 ranking only, and the service never changes the weighting on its own."
+    : q ? "What-if view only: fairness was checked for P50 ranking only."
+    : b ? "What-if view only: the service never changes the weighting on its own; this boost is the dispatcher’s choice." : "";
 }
 pick("kpick", "data-k", "k", Number);
 pick("qpick", "data-q", "q", String);
@@ -489,7 +497,7 @@ async function opsStrip() {
     const mo = await res.json();
     $("opsmon").textContent = !mo.polls ? "Live monitor: no checks yet"
       : mo.finished_delays ? `Live monitor: ${mo.finished_delays} finished, ${Math.round(100 * mo.coverage_p10_p90)}% in range`
-      : `Live monitor: ${mo.polls} checks, none finished yet`;
+      : `Live monitor: ${mo.polls} check${mo.polls === 1 ? "" : "s"}, none finished yet`;
   } catch { $("opsmon").textContent = "Live monitor: unavailable"; }
 }
 
@@ -502,6 +510,7 @@ async function rank() {
   try {
     const data = await call("/triage", { method: "POST", headers: headers(true), body: JSON.stringify(body) });
     $("raw").textContent = JSON.stringify(data, null, 2);
+    document.body.classList.remove("live-mode");
     render(data.ranked, causes);
     if (window.innerWidth < 900) $("results").scrollIntoView({ behavior: "smooth" });
   } catch (e) {
@@ -527,6 +536,7 @@ async function rankLive(replay = false) {
     parts.push(`${data.open_bus_delays} open bus delay${data.open_bus_delays === 1 ? "" : "s"} ranked.`);
     if (skipped) parts.push(`${skipped} other alert${skipped === 1 ? " was" : "s were"} left out (subway, streetcar, elevators, or older than 4 hours).`);
     const meta = parts.join(" ");
+    document.body.classList.add("live-mode");
     render(data.ranked, {}, info, meta);
     opsStrip();  // the live call also feeds the predicted-vs-real monitor
     if (window.innerWidth < 900) $("results").scrollIntoView({ behavior: "smooth" });
@@ -569,8 +579,10 @@ async function init() {
   opsStrip();
 }
 
-$("add").onclick = () => addDelay();
+$("add").onclick = () => { document.body.classList.remove("live-mode"); addDelay(); };
+document.querySelector(".panel").addEventListener("input", () => document.body.classList.remove("live-mode"));
 $("example").onclick = () => {
+  document.body.classList.remove("live-mode");
   $("error").style.display = "none";  // clear an old error from an earlier click
   $("delays").innerHTML = ""; $("clock").value = "08:30"; $("temp").value = "-5";
   EXAMPLE.forEach(([r, c, a]) => addDelay(r, c, a));
