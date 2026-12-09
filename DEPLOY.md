@@ -17,11 +17,29 @@ run it with the same Python you trained with (`python`, not `py -3.13`, if you t
 
 ## 2. Try it locally first (optional, needs Docker Desktop)
 
+Every image gets a **version tag**. Never deploy an untagged image: the tag is what you roll back to.
+
 ```bash
-docker build -t ttc-triage release
-docker run -p 8080:8080 -e API_KEYS="test:my-test-key" ttc-triage
+docker build --build-arg APP_VERSION=v1.1 -t ttc-triage:v1.1 release
+python switch_version.py v1.1          # runs it on http://localhost:8080 and prints /health
 ```
-Open http://localhost:8080, paste `my-test-key` when the page asks, then click **Rank live TTC delays now**.
+Open http://localhost:8080, then click **Rank live TTC delays now** (or **replay a saved TTC snapshot**).
+To require a key locally: set `API_KEYS=test:my-test-key` in your terminal before `switch_version.py`.
+
+### Rollback (seconds)
+
+```bash
+python switch_version.py v1.0          # back to the previous image; prints the time it took and the version now running
+```
+`/health` shows `version` and `model_trained_at`, so you can prove which version is live before and after.
+Record the measured rollback time in the runbook (docs/runbook.md).
+
+### Demo backup: replay snapshot
+
+The live feed can be quiet (one open bus alert) or down during a demo. At a busy time, run
+`python save_feed.py` once. It saves the real feed to `data/replay_feed.json` (this file IS committed and shipped in
+the image). `GET /live?replay=1`, or the "replay a saved TTC snapshot" link on the page, ranks it as of the moment it
+was saved, and the page says clearly that it is a replay, not live.
 
 ## 3a. Deploy on Google Cloud Run (Toronto region)
 
@@ -53,6 +71,12 @@ az containerapp up --name ttc-triage --resource-group ttc-rg --location canadace
 ```
 It prints the URL at the end. Re-run the same command to ship a new model.
 
+## 3c. AWS (what we run today: ECS Express Mode, us-east-2)
+
+Push the image to ECR **with its version tag** (for example `ttc-triage:v1.1`), not only `latest`, then update the
+ECS service to that image. Rolling back on AWS = update the service to the previous tag (for example `v1.0`), which is
+still in ECR. Check with `curl https://YOUR-URL/health` that `version` changed. Keep at least the last two tags in ECR.
+
 ## Optional settings (environment variables)
 
 | Setting | What it does |
@@ -61,6 +85,8 @@ It prints the URL at the end. Re-run the same command to ship a new model.
 | `LIVE_MONITOR=1` | Check TTC alerts every minute and record predicted vs real for every finished delay (`GET /monitor`). |
 | `LIVE_POLL_SECONDS=60` | How often the live monitor checks. |
 | `OUTCOMES_FILE=/tmp/outcomes.csv` | Where finished delays are saved. The cloud disk resets on restart; the log lines (`"event": "outcome"`) stay in the cloud logs. |
+| `APP_VERSION` | Set by `docker build --build-arg APP_VERSION=...`; shown by `/health`. |
+| `API_MAX_ELAPSED_MIN=1440` | `/triage` and `/predict` reject a delay that started longer ago than this (422 with the reason). |
 
 With `LIVE_MONITOR=1` the service keeps working even when nobody visits it, which is the point, but it also means it
 must stay switched on to collect results.
@@ -68,7 +94,7 @@ must stay switched on to collect results.
 ## 4. Check it's working
 
 ```bash
-curl https://YOUR-URL/health                     # {"status":"ok","model_loaded":true,"needs_key":true}
+curl https://YOUR-URL/health                     # {"status":"ok","version":"v1.1","model_trained_at":"...","model_loaded":true,"needs_key":true}
 curl https://YOUR-URL/model-info                 # versions_match must be true
 curl -H "X-API-Key: PUT-A-LONG-KEY-HERE" https://YOUR-URL/live
 ```
