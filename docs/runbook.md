@@ -1,6 +1,6 @@
 # Runbook: TTC Delay Triage
 
-**On call:** [TEAM: name] · **Backup:** [TEAM: name] · **Service URL:** [TEAM] · **Last rollback test:** [TEAM: date, from version, to version, seconds]
+**On call:** [TEAM: name] · **Backup:** [TEAM: name] · **Service URL:** [TEAM] · **Last rollback test:** 2026-12-09, v1.1 → v1.0, 1.8 s (local Docker)
 
 First check, always: `curl https://YOUR-URL/health` (shows `version`, `model_trained_at`, `model_loaded`).
 Logs are one JSON line per event; filter on `"event"`.
@@ -25,4 +25,4 @@ python switch_version.py v1.0      # prints the seconds taken and the version /h
 ```
 AWS: update the ECS service to the previous image tag in ECR, then check `/health` shows the old `version`.
 
-Measured rollback time: [TEAM: seconds, date]
+Measured rollback time: 1.8 s on 2026-12-09 (local Docker Desktop, MacBook Air M3, v1.1 → v1.0 with switch_version.py). AWS rollback: not measured yet.
