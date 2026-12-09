@@ -8,7 +8,9 @@ Settings (environment variables):
   RANK_BY              p50 (default) or p75 (cautious: risky delays rank higher)
   LIVE_MONITOR         1 = check TTC alerts in the background and record predicted vs real (see monitor.py)
   LIVE_POLL_SECONDS    how often the background check runs (default 60)
-  OUTCOMES_FILE        CSV where finished delays are saved (default /tmp/outcomes.csv)"""
+  OUTCOMES_FILE        CSV where finished delays are saved (default /tmp/outcomes.csv)
+  APP_VERSION          image/model version shown by /health (set by the Docker build, e.g. v1.1)
+  API_MAX_ELAPSED_MIN  reject delays that started longer ago than this (default 1440 = one day)"""
 import asyncio
 import hmac
 import json
@@ -26,16 +28,18 @@ import sklearn
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 import live
 from monitor import OutcomeTracker
 from model import RemainingTimeModel  # noqa: F401  (needed to load the saved model)
-from triage import rank_delays
+from triage import _naive_local, rank_delays
 
 state = {}
 HERE = Path(__file__).parent
 PROTECTED = ("/triage", "/predict", "/live", "/monitor")
+APP_VERSION = os.getenv("APP_VERSION", "dev")
+FUTURE_GRACE_MIN = 5  # clocks differ a little; more than this in the future is a bad input
 log = logging.getLogger("ttc")
 logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stdout)
 
@@ -71,7 +75,7 @@ async def lifespan(app):
         log.warning(json.dumps({"event": "open_mode", "msg": "API_KEYS is empty, so anyone can call the API"}))
     state["tracker"] = OutcomeTracker()
     task = asyncio.create_task(_monitor_loop()) if os.getenv("LIVE_MONITOR", "0") == "1" else None
-    log.info(json.dumps({"event": "startup", "routes": int(state["rpm"].route.nunique()), "customers": len(state["keys"]),
+    log.info(json.dumps({"event": "startup", "version": APP_VERSION, "routes": int(state["rpm"].route.nunique()), "customers": len(state["keys"]),
                          "rank_by": os.getenv("RANK_BY", "p50"), "live_monitor": task is not None}))
     yield
     if task:
@@ -82,12 +86,19 @@ async def lifespan(app):
 def _live_once():
     """Read the TTC feed once, rank the open bus delays, and update the predicted-vs-real tracker."""
     feed = live.fetch_alerts()
-    temp = live.current_temp_c()
-    delays, info, skipped = live.alerts_to_delays(feed, temp_c=temp)
+    temp, precip = live.current_temp_c(), live.current_precip_mm()
+    delays, info, skipped = live.alerts_to_delays(feed, temp_c=temp, precip_mm=precip)
     ranked = rank_delays(delays, state["model"], state["rpm"])
     present = [a.get("id") for a in feed.get("routes", []) or [] if str(a.get("routeType", "")).lower() == "bus"]
     state["tracker"].update(ranked, present)
     return ranked, info, skipped, temp
+
+
+def _replay_once():
+    """Rank a saved feed snapshot as if it were 'now' (demo backup). Never touches the live monitor."""
+    feed, captured = live.load_replay()
+    delays, info, skipped = live.alerts_to_delays(feed, now_utc=captured)
+    return rank_delays(delays, state["model"], state["rpm"], now=captured), info, skipped, captured
 
 
 async def _monitor_loop():
@@ -133,17 +144,43 @@ def customer(x_api_key: Optional[str] = Header(default=None)) -> str:
 
 
 class DelayIn(BaseModel):
-    delay_id: str = Field(max_length=64)
-    route: str = Field(max_length=10)
+    delay_id: str = Field(max_length=64, min_length=1)
+    route: str = Field(max_length=5, pattern=r"^\d{1,5}$", description="TTC route number, digits only, e.g. 36")
     started_at: datetime
     cause: Optional[str] = Field(default=None, max_length=300)
-    temp_c: Optional[float] = None
-    precip_mm: Optional[float] = None
+    temp_c: Optional[float] = Field(default=None, ge=-60, le=50, description="Toronto temperature, °C")
+    precip_mm: Optional[float] = Field(default=None, ge=0, le=200, description="Precipitation in the hour, mm")
 
 
 class TriageIn(BaseModel):
     delays: list[DelayIn] = Field(max_length=500)
     now: Optional[datetime] = None
+
+    @field_validator("delays")
+    @classmethod
+    def ids_are_unique(cls, delays):
+        seen, dupes = set(), set()
+        for d in delays:
+            (dupes if d.delay_id in seen else seen).add(d.delay_id)
+        if dupes:
+            raise ValueError(f"delay_id must be unique; repeated: {', '.join(sorted(dupes))}")
+        return delays
+
+
+def check_times(delays: list[DelayIn], now: Optional[datetime]) -> None:
+    """Pipeline check on the request: a delay can't start in the future or be impossibly old. Stops with 422 + why."""
+    now_l = _naive_local(now) if now is not None else pd.Timestamp.now(tz="America/Toronto").tz_localize(None)
+    max_old = int(os.getenv("API_MAX_ELAPSED_MIN", "1440"))
+    problems = []
+    for d in delays:
+        mins = (now_l - _naive_local(d.started_at)).total_seconds() / 60
+        if mins < -FUTURE_GRACE_MIN:
+            problems.append(f"delay {d.delay_id}: started_at is {-mins:.0f} min in the future")
+        elif mins > max_old:
+            problems.append(f"delay {d.delay_id}: started {mins / 60:.0f} h ago, more than the {max_old / 60:.0f} h limit")
+    if problems:
+        log.warning(json.dumps({"event": "input_rejected", "problems": problems[:10]}))
+        raise HTTPException(422, {"error": "input check failed", "problems": problems})
 
 
 @app.get("/", include_in_schema=False)
@@ -159,7 +196,8 @@ def favicon():
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "model_loaded": "model" in state, "needs_key": bool(state.get("keys"))}
+    return {"status": "ok", "version": APP_VERSION, "model_trained_at": state.get("versions", {}).get("trained_at"),
+            "model_loaded": "model" in state, "needs_key": bool(state.get("keys"))}
 
 
 @app.get("/routes")
@@ -182,25 +220,36 @@ def model_info():
 @app.post("/triage")
 def triage(req: TriageIn, who: str = Depends(customer)):
     """All open delays in -> ranked list out (rank 1 = fix first)."""
+    check_times(req.delays, req.now)
     return {"ranked": rank_delays([d.model_dump() for d in req.delays], state["model"], state["rpm"], req.now)}
 
 
 @app.post("/predict")
 def predict(delay: DelayIn, now: Optional[datetime] = None, who: str = Depends(customer)):
     """One delay in -> its remaining-time range out."""
+    check_times([delay], now)
     return rank_delays([delay.model_dump()], state["model"], state["rpm"], now)[0]
 
 
 @app.get("/live")
-def live_ranking(who: str = Depends(customer)):
-    """Right-now ranking of every open TTC bus alert. No typing needed."""
-    try:
-        ranked, info, skipped, temp = _live_once()
-    except Exception as e:
-        raise HTTPException(503, f"Couldn't reach the TTC alerts feed right now ({type(e).__name__}). Try again in a minute.")
+def live_ranking(replay: bool = False, who: str = Depends(customer)):
+    """Right-now ranking of every open TTC bus alert. No typing needed.
+    replay=1 ranks the saved snapshot from save_feed.py instead (demo backup when the live feed is quiet or down)."""
+    if replay:
+        try:
+            ranked, info, skipped, captured = _replay_once()
+        except FileNotFoundError:
+            raise HTTPException(404, "No replay snapshot saved. Run: python save_feed.py")
+        fetched_at, temp = captured.isoformat(timespec="seconds"), None
+    else:
+        try:
+            ranked, info, skipped, temp = _live_once()
+        except Exception as e:
+            raise HTTPException(503, f"Couldn't reach the TTC alerts feed right now ({type(e).__name__}). Try again in a minute.")
+        fetched_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
     for r in ranked:
         r.update(info.get(str(r["delay_id"]), {}))
-    return {"fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "temp_c": temp,
+    return {"fetched_at": fetched_at, "replay": replay, "temp_c": temp,
             "open_bus_delays": len(ranked), "skipped": skipped, "ranked": ranked}
 
 

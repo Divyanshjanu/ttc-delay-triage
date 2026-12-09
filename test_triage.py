@@ -1,6 +1,5 @@
 import pandas as pd
 import pytest
-from fastapi.testclient import TestClient
 
 from features import build_rpm_table, cause_group, make_landmark_rows
 from metrics import precision_at_3
@@ -36,21 +35,6 @@ def test_precision_at_3_perfect_and_wrong():
     assert precision_at_3(d, "pred", "act") == 1.0
     d["pred"] = [1, 2, 3, 4]  # reversed: top-3 share two of three
     assert precision_at_3(d, "pred", "act") == pytest.approx(2 / 3)
-
-
-@pytest.fixture(scope="module")
-def client(tmp_path_factory):
-    import os
-    from demo_data import make_demo
-    from train import run
-    art = tmp_path_factory.mktemp("art")
-    raw, b, t = make_demo(days=120, per_day=40)
-    run(raw, b, t, out=str(art), force=True)
-    os.environ["MODEL_DIR"] = str(art)
-    os.environ.pop("API_KEYS", None)  # tests run in open mode even if your terminal has API_KEYS set
-    from app import app
-    with TestClient(app) as c:
-        yield c
 
 
 def _delay(i, route, minutes_ago):
@@ -122,8 +106,10 @@ def test_live_endpoint_with_a_fake_feed(client, monkeypatch):
     from test_live import FEED
     monkeypatch.setattr(live, "fetch_alerts", lambda: FEED)
     monkeypatch.setattr(live, "current_temp_c", lambda: -3.0)
+    monkeypatch.setattr(live, "current_precip_mm", lambda: 0.4)
     data = client.get("/live").json()
     assert data["temp_c"] == -3.0 and data["open_bus_delays"] == len(data["ranked"])
+    assert data["open_bus_delays"] == 3  # 29, 96 and 35 from the fake feed; must not silently drop to 0
     assert all("title" in r for r in data["ranked"])
 
 
@@ -179,6 +165,47 @@ def test_monitor_endpoint(client, monkeypatch):
     from test_live import FEED
     monkeypatch.setattr(live, "fetch_alerts", lambda: FEED)
     monkeypatch.setattr(live, "current_temp_c", lambda: None)
+    monkeypatch.setattr(live, "current_precip_mm", lambda: None)
     client.get("/live")
     s = client.get("/monitor").json()
     assert s["polls"] >= 1 and s["open_delays_tracked"] >= 1
+
+
+def test_replay_snapshot_ranks_as_if_it_were_then(client, monkeypatch, tmp_path):
+    import json
+    import live
+    from test_live import FEED, NOW as CAPTURED
+    snap = tmp_path / "replay_feed.json"
+    snap.write_text(json.dumps({"captured_at": CAPTURED.isoformat(), "feed": FEED}))
+    monkeypatch.setattr(live, "REPLAY_FILE", snap)
+    data = client.get("/live?replay=1").json()
+    assert data["replay"] is True and data["open_bus_delays"] == 3
+    s = client.get("/monitor").json()
+    assert all(r["delay_id"] not in {"1", "2", "8"} for r in s["recent"])  # replay never feeds the live monitor
+
+
+def test_replay_without_a_snapshot_says_what_to_do(client, monkeypatch, tmp_path):
+    import live
+    monkeypatch.setattr(live, "REPLAY_FILE", tmp_path / "nothing.json")
+    r = client.get("/live?replay=1")
+    assert r.status_code == 404 and "save_feed.py" in r.json()["detail"]
+
+
+def test_health_shows_version_and_model_date(client):
+    h = client.get("/health").json()
+    assert h["version"] and h["model_trained_at"]
+
+
+def test_live_sends_precipitation_to_the_model(client, monkeypatch):
+    import live
+    from test_live import FEED
+    seen = {}
+    real = live.alerts_to_delays
+    def spy(feed, **kw):
+        seen.update(kw); return real(feed, **kw)
+    monkeypatch.setattr(live, "fetch_alerts", lambda: FEED)
+    monkeypatch.setattr(live, "current_temp_c", lambda: 1.0)
+    monkeypatch.setattr(live, "current_precip_mm", lambda: 2.5)
+    monkeypatch.setattr(live, "alerts_to_delays", spy)
+    client.get("/live")
+    assert seen["precip_mm"] == 2.5

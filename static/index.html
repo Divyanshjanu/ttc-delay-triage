@@ -102,7 +102,7 @@
       <div class="r"><input id="key" type="password" placeholder="Paste your key"><button class="btn" type="button" id="savekey">Save</button></div>
     </div>
     <button class="btn live" type="button" id="live">⚡ Rank live TTC delays now</button>
-    <p class="or">or type the delays yourself</p>
+    <p class="or"><a href="#" id="replay">or replay a saved TTC snapshot</a> · or type the delays yourself</p>
     <h2 id="in-title">1. What’s delayed right now?</h2>
     <p class="hint">Add each open delay. Not sure? Click <b>Try an example</b>.</p>
 
@@ -182,8 +182,16 @@ async function call(url, opts = {}) {
   const res = await fetch(url, opts);
   const data = await res.json().catch(() => ({}));
   if (res.status === 401) { $("keybar").style.display = "block"; throw new Error("This service needs a valid access key (box at the top)"); }
-  if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : `Server said ${res.status}`);
+  if (!res.ok) throw new Error(explain(data.detail) || `Server said ${res.status}`);
   return data;
+}
+// Turn the API's 422 answers into one readable sentence
+function explain(d) {
+  if (!d) return "";
+  if (typeof d === "string") return d;
+  if (Array.isArray(d)) return d.map((e) => `${(e.loc || []).slice(1).join(" ")}: ${e.msg}`).join("; ");
+  if (d.problems) return d.problems.join("; ");
+  return d.error || "";
 }
 
 const $ = (id) => document.getElementById(id);
@@ -309,16 +317,18 @@ async function rank() {
   }
 }
 
-async function rankLive() {
+async function rankLive(replay = false) {
   const err = $("error"); err.style.display = "none";
-  $("live").disabled = true; $("live").textContent = "Reading TTC alerts…";
+  $("live").disabled = true; $("live").textContent = replay ? "Loading saved snapshot…" : "Reading TTC alerts…";
   try {
-    const data = await call("/live", { headers: headers(false) });
+    const data = await call(replay ? "/live?replay=1" : "/live", { headers: headers(false) });
     $("raw").textContent = JSON.stringify(data, null, 2);
     const info = Object.fromEntries(data.ranked.map((r) => [r.delay_id, r]));
     const skipped = Object.values(data.skipped).reduce((a, b) => a + b, 0);
-    const when = new Date(data.fetched_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    const meta = `Live from TTC alerts at ${when}` + (data.temp_c != null ? ` · ${Math.round(data.temp_c)}°C in Toronto` : "") +
+    const at = new Date(data.fetched_at);
+    const when = at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    const source = data.replay ? `Replay of TTC alerts saved on ${at.toLocaleDateString()} at ${when} (not live)` : `Live from TTC alerts at ${when}`;
+    const meta = source + (data.temp_c != null ? ` · ${Math.round(data.temp_c)}°C in Toronto` : "") +
                  ` · ${data.open_bus_delays} open bus delay${data.open_bus_delays === 1 ? "" : "s"} ranked` + (skipped ? ` · ${skipped} other alert${skipped === 1 ? "" : "s"} left out (subway/streetcar, elevators, or older than 4 h)` : "");
     render(data.ranked, {}, info, meta);
     if (window.innerWidth < 900) $("results").scrollIntoView({ behavior: "smooth" });
@@ -366,7 +376,8 @@ $("example").onclick = () => {
   EXAMPLE.forEach(([r, c, a]) => addDelay(r, c, a));
 };
 $("go").onclick = rank;
-$("live").onclick = rankLive;
+$("live").onclick = () => rankLive(false);
+$("replay").onclick = (e) => { e.preventDefault(); rankLive(true); };
 $("savekey").onclick = () => {
   KEY = $("key").value.trim();
   try { localStorage.setItem("ttcKey", KEY); } catch {}
