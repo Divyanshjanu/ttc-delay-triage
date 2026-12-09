@@ -1,10 +1,16 @@
 data/*
 !data/route_names.csv
+!data/replay_feed.json
 artifacts_rejected
 release
 mlruns
+results
+docs
 .git
 .github
 __pycache__
 .pytest_cache
 *.pptx
+*.zip
+.env
+Keys.txt

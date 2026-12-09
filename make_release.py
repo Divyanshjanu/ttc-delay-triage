@@ -8,8 +8,8 @@ from pathlib import Path
 REL = Path("release")
 FILES = ["app.py", "live.py", "monitor.py", "triage.py", "features.py", "model.py", "Dockerfile", ".dockerignore",
          "requirements.txt", "requirements-lock.txt", "static/index.html", "data/route_names.csv",
-         "artifacts/model.joblib", "artifacts/rpm.csv", "artifacts/metrics.json"]
-OPTIONAL = {"requirements-lock.txt", "artifacts/metrics.json", ".dockerignore"}
+         "artifacts/model.joblib", "artifacts/rpm.csv", "artifacts/metrics.json", "data/replay_feed.json"]
+OPTIONAL = {"requirements-lock.txt", "artifacts/metrics.json", ".dockerignore", "data/replay_feed.json"}
 
 missing = [f for f in FILES if not Path(f).exists() and f not in OPTIONAL]
 if missing:

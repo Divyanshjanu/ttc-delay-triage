@@ -2,6 +2,7 @@
 data/*
 !data/boardings_2025.csv
 !data/route_names.csv
+!data/replay_feed.json
 artifacts/
 artifacts_rejected/
 release/
