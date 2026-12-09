@@ -3,7 +3,8 @@
     python demo_requests.py                                  # against http://localhost:8080
     python demo_requests.py --url https://YOUR-AWS-URL --key YOUR-KEY
 
-Prints the HTTP status and the reason for each request, so the panel can see the check stop bad input."""
+Prints the HTTP status and the reason for each request, so the panel can see the check stop bad input.
+With --key it first sends one request WITHOUT the X-API-Key header, which a service with keys must refuse (401)."""
 import argparse
 import json
 import urllib.error
@@ -42,8 +43,11 @@ def reason(body):
 
 
 headers = {"Content-Type": "application/json", **({"X-API-Key": a.key} if a.key else {})}
-for name, delays in cases:
-    req = urllib.request.Request(f"{a.url}/triage", method="POST", headers=headers,
+runs = [(name, delays, headers) for name, delays in cases]
+if a.key:  # security check first: the same good request, but with no key at all
+    runs.insert(0, ("No API key (expect 401)", [good], {"Content-Type": "application/json"}))
+for name, delays, hdrs in runs:
+    req = urllib.request.Request(f"{a.url}/triage", method="POST", headers=hdrs,
                                  data=json.dumps({"now": now.isoformat(), "delays": delays}).encode())
     try:
         with urllib.request.urlopen(req, timeout=10) as r:
@@ -52,4 +56,4 @@ for name, delays in cases:
     except urllib.error.HTTPError as e:
         print(f"{e.code}  {name:34s} -> refused: {reason(e.read().decode())}")
     except urllib.error.URLError as e:
-        raise SystemExit(f"Can't reach {a.url} ({e.reason}). Is the container running? Start it with: python switch_version.py v1.3")
+        raise SystemExit(f"Can't reach {a.url} ({e.reason}). Is the container running? Start it with: python switch_version.py v1.4")
