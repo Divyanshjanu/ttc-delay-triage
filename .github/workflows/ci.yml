@@ -7,7 +7,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.14" }
-      - run: pip install -r requirements.txt pytest httpx requests openpyxl geopandas
-      - run: pytest -q   # trains a small model on fake data, then tests data, model, API, live mode, keys and speed
+      # Same pinned versions as the Docker image (requirements-lock.txt), so CI tests what production runs.
+      - run: pip install -r requirements-lock.txt pytest httpx requests openpyxl geopandas
+      - run: pytest -q   # trains a small model on fake data, then tests data checks, model, API, live mode, keys and speed
 # Deploying is done from the laptop that trained the model (see DEPLOY.md), because the model file is built from
 # data that is too big for GitHub. A failing test here means: don't deploy.

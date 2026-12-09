@@ -4,7 +4,9 @@ import pandas as pd
 
 import live
 
-NOW = datetime(2026, 12, 1, 23, 0, tzinfo=timezone.utc)
+# The fake feed is built relative to the real clock, so it never "goes stale".
+# (It used to be pinned to Dec 1, 2026; 4 hours later every fake alert counted as too old and the API tests saw 0 delays.)
+NOW = datetime.now(timezone.utc).replace(second=0, microsecond=0)
 
 
 def alert(i, route, rtype="Bus", cause="CONSTRUCTION", mins_ago=20, effect="DETOUR", group="Current"):
@@ -55,3 +57,9 @@ def test_ttc_z_times_are_toronto_local_time():
     minutes = (now - start).total_seconds() / 60
     assert 12 < minutes < 14  # ~13 minutes ago, NOT 5 hours ago
     assert live._parse_time("0001-01-01T00:00:00Z") is None and live._parse_time("garbage") is None
+
+def test_precip_is_read_from_the_weather_answer(monkeypatch):
+    live._cache.clear()
+    monkeypatch.setattr(live, "_get_json", lambda url, timeout=10: {"current": {"temperature_2m": -2.0, "precipitation": 1.2}})
+    assert live.current_temp_c() == -2.0 and live.current_precip_mm() == 1.2
+    live._cache.clear()
