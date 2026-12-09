@@ -33,7 +33,7 @@ from pydantic import BaseModel, Field, field_validator
 import live
 from monitor import OutcomeTracker
 from model import RemainingTimeModel  # noqa: F401  (needed to load the saved model)
-from triage import _naive_local, rank_delays
+from triage import _naive_local, load_nia_routes, rank_delays
 
 state = {}
 HERE = Path(__file__).parent
@@ -67,6 +67,7 @@ async def lifespan(app):
     names = HERE / "data" / "route_names.csv"
     state["names"] = dict(pd.read_csv(names, dtype=str).values) if names.exists() else {}
     state["keys"] = parse_keys(os.getenv("API_KEYS", ""))
+    state["nia"] = load_nia_routes(os.getenv("NIA_FILE", HERE / "data" / "route_nia.csv"))
     trained_with = state["versions"].get("sklearn")
     if trained_with and trained_with != sklearn.__version__:
         log.warning(json.dumps({"event": "version_mismatch", "trained_with_sklearn": trained_with, "running_sklearn": sklearn.__version__,
@@ -88,7 +89,7 @@ def _live_once():
     feed = live.fetch_alerts()
     temp, precip = live.current_temp_c(), live.current_precip_mm()
     delays, info, skipped = live.alerts_to_delays(feed, temp_c=temp, precip_mm=precip)
-    ranked = rank_delays(delays, state["model"], state["rpm"])
+    ranked = rank_delays(delays, state["model"], state["rpm"], nia_routes=state.get("nia"))
     present = [a.get("id") for a in feed.get("routes", []) or [] if str(a.get("routeType", "")).lower() == "bus"]
     state["tracker"].update(ranked, present)
     return ranked, info, skipped, temp
@@ -98,7 +99,7 @@ def _replay_once():
     """Rank a saved feed snapshot as if it were 'now' (demo backup). Never touches the live monitor."""
     feed, captured = live.load_replay()
     delays, info, skipped = live.alerts_to_delays(feed, now_utc=captured)
-    return rank_delays(delays, state["model"], state["rpm"], now=captured), info, skipped, captured
+    return rank_delays(delays, state["model"], state["rpm"], now=captured, nia_routes=state.get("nia")), info, skipped, captured
 
 
 async def _monitor_loop():
@@ -221,14 +222,15 @@ def model_info():
 def triage(req: TriageIn, who: str = Depends(customer)):
     """All open delays in -> ranked list out (rank 1 = fix first)."""
     check_times(req.delays, req.now)
-    return {"ranked": rank_delays([d.model_dump() for d in req.delays], state["model"], state["rpm"], req.now)}
+    return {"ranked": rank_delays([d.model_dump() for d in req.delays], state["model"], state["rpm"], req.now,
+                                  nia_routes=state.get("nia"))}
 
 
 @app.post("/predict")
 def predict(delay: DelayIn, now: Optional[datetime] = None, who: str = Depends(customer)):
     """One delay in -> its remaining-time range out."""
     check_times([delay], now)
-    return rank_delays([delay.model_dump()], state["model"], state["rpm"], now)[0]
+    return rank_delays([delay.model_dump()], state["model"], state["rpm"], now, nia_routes=state.get("nia"))[0]
 
 
 @app.get("/live")

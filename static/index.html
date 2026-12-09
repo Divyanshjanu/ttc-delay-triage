@@ -83,10 +83,8 @@
   .row:only-child::before { display: none; }
   .pos { position: relative; z-index: 1; width: 40px; height: 40px; margin-top: 4px; border-radius: 50%; background: var(--card); border: 4px solid var(--ink);
          display: grid; place-items: center; font-weight: 800; font-size: 15px; }
-  .row.first .pos { background: var(--signal); border-color: var(--signal); color: var(--signal-ink); width: 40px; height: 40px; box-shadow: 0 0 0 6px #fff3cf; }
   .title { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
   .sign { background: var(--ink); color: #fff; font-size: 17px; font-weight: 800; border-radius: 8px; padding: 3px 10px; min-width: 44px; text-align: center; }
-  .row.first .sign { background: var(--signal); color: var(--signal-ink); }
   .row h3 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
   .why { font-size: 15px; color: var(--slate); margin: 6px 0 12px; }
   .row.first .why b { color: var(--ink); font-weight: 700; }
@@ -97,7 +95,6 @@
   .fact .lbl { font-size: 14px; color: var(--slate); }
   .bar { height: 8px; background: var(--soft); border-radius: 99px; overflow: hidden; max-width: 560px; }
   .bar span { display: block; height: 100%; width: 0; background: #9aa5b2; border-radius: 99px; transition: width .8s cubic-bezier(.2,.7,.2,1); }
-  .row.first .bar span { background: var(--signal); }
   .barlbl { display: flex; justify-content: space-between; font-size: 14px; color: var(--slate); margin-top: 6px; max-width: 560px; }
   .barlbl b { color: var(--ink); font-weight: 700; }
   .notes { margin: 10px 0 0; padding: 0; list-style: none; font-size: 14px; }
@@ -108,6 +105,43 @@
                               .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 12px; }
                               .fact .num { font-size: 20px; } .fact .lbl { font-size: 13px; line-height: 1.35; } }
   @media (prefers-reduced-motion: reduce) { .bar span { transition: none; } }
+
+  /* ops strip */
+  .head > div:first-child { flex: 1 1 480px; }
+  .ops { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; max-width: 560px; }
+  .pill { font-size: 13.5px; font-weight: 500; color: var(--slate); background: var(--card); border: 1px solid var(--rule);
+          border-radius: 999px; padding: 5px 12px; white-space: nowrap; }
+  .pill.ver { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 700; }
+  .ops .status { margin-left: 0; }
+
+  /* dispatch simulator */
+  .controls { background: var(--card); border-radius: 20px; box-shadow: 0 1px 2px rgba(23,32,43,.06); padding: 16px 20px; margin-bottom: 14px;
+              display: grid; grid-template-columns: auto 1fr; gap: 14px 28px; align-items: end; }
+  .controls .ctl.wide { grid-column: 1 / -1; }
+  .controls[hidden] { display: none; }
+  .ctl label { margin-bottom: 6px; }
+  .seg { display: inline-flex; background: var(--soft); border-radius: 10px; padding: 3px; gap: 2px; }
+  .seg button { font: inherit; font-size: 14.5px; font-weight: 500; border: 0; background: none; color: var(--slate); border-radius: 8px; padding: 6px 12px; cursor: pointer; white-space: nowrap; }
+  .seg button.on { background: var(--card); color: var(--ink); font-weight: 700; box-shadow: 0 1px 2px rgba(23,32,43,.12); }
+  .slider { display: flex; align-items: center; gap: 12px; }
+  .slider input { padding: 0; border: 0; accent-color: var(--go); flex: 1; min-width: 120px; }
+  .slider output { font-weight: 700; min-width: 44px; text-align: right; }
+  .ctlnote { grid-column: 1 / -1; font-size: 13.5px; color: #8a4b00; margin: -4px 0 0; }
+  .ctlnote:empty { display: none; }
+  @media (max-width: 640px) { .controls { grid-template-columns: 1fr; } }
+  .gain { margin: 0 32px 6px; padding: 14px 16px; border-radius: 12px; background: #eef2ff; color: #1e2a55; font-size: 15.5px; }
+  .gain b { font-weight: 700; }
+  .gain small { display: block; color: var(--slate); font-size: 13.5px; margin-top: 4px; }
+  .row.dispatch .pos { background: var(--signal); border-color: var(--signal); color: var(--signal-ink); }
+  .row.dispatch .sign { background: var(--signal); color: var(--signal-ink); }
+  .row.dispatch .bar span { background: var(--signal); }
+  .row.first .pos { box-shadow: 0 0 0 6px #fff3cf; }
+  .tagd { font-size: 12.5px; font-weight: 700; color: var(--signal-ink); background: #fff3cf; border-radius: 6px; padding: 2px 8px; }
+  .tagn { font-size: 12.5px; font-weight: 500; color: #1e2a55; background: #eef2ff; border-radius: 6px; padding: 2px 8px; }
+  .ticket { font: inherit; font-size: 14px; font-weight: 500; margin-top: 12px; border: 1px solid #d3d9e0; background: #fff; color: var(--ink);
+            border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  .ticket:hover { border-color: var(--ink); }
+  @media (max-width: 640px) { .gain { margin: 0 20px 6px; } }
 
   details { background: var(--card); border-radius: 14px; padding: 14px 18px; margin-top: 12px; box-shadow: 0 1px 2px rgba(23,32,43,.06); }
   summary { cursor: pointer; font-weight: 500; }
@@ -126,7 +160,12 @@
       <p>Which bus delay should get the spare bus first?</p>
       <div class="accuracy" id="accuracy"></div>
     </div>
-    <span id="status" class="status">Checking the model</span>
+    <div class="ops" id="ops" aria-label="Service status">
+      <span class="pill ver" id="opsver">version …</span>
+      <span id="status" class="status">Checking the model</span>
+      <span class="pill" id="opsgate">Quality gate …</span>
+      <span class="pill" id="opsmon">Live monitor …</span>
+    </div>
   </div>
 </header>
 
@@ -166,6 +205,17 @@
   </section>
 
   <section aria-live="polite">
+    <div class="controls" id="controls" hidden>
+      <div class="ctl"><label>Spare buses available</label>
+        <div class="seg" id="kpick" role="group" aria-label="Spare buses available">
+          <button type="button" data-k="1">1</button><button type="button" data-k="2" class="on">2</button><button type="button" data-k="3">3</button><button type="button" data-k="5">5</button></div></div>
+      <div class="ctl"><label>Plan for</label>
+        <div class="seg" id="qpick" role="group" aria-label="Which guess to rank by">
+          <button type="button" data-q="p50" class="on">Typical (P50)</button><button type="button" data-q="p75">Cautious (P75)</button><button type="button" data-q="p90">Worst case (P90)</button></div></div>
+      <div class="ctl wide"><label for="boost">Equity boost for NIA routes (dispatcher’s what-if)</label>
+        <div class="slider"><input type="range" id="boost" min="0" max="25" step="5" value="0"><output id="boostv">0%</output></div></div>
+      <p class="ctlnote" id="ctlnote"></p>
+    </div>
     <div id="results" class="board">
       <div class="empty">
         <b>The ranked list appears here.</b>
@@ -286,37 +336,75 @@ function readForm() {
   return { now: iso(now), delays };
 }
 
-function reason(top, list) {
+// Dispatch simulator: everything below re-sorts the API's answer in the browser. No extra model calls.
+const SIM = { ranked: [], causes: {}, info: {}, meta: "", k: 2, q: "p50", boost: 0, tested: null, version: "" };
+const QNAME = { p50: "typical (P50)", p75: "cautious (P75)", p90: "worst-case (P90)" };
+const fmt = (n) => Math.round(n).toLocaleString();
+
+function reason(top, list, q) {
   const most = (k) => list.every((r) => top[k] >= r[k]);
   if (list.length === 1) return "it’s the only open bus delay right now";
-  if (most("riders_per_min") && most("p50")) return "it’s on the busiest route and is likely to last the longest";
+  if (most("riders_per_min") && most(q)) return "it’s on the busiest route and is likely to last the longest";
   if (most("riders_per_min")) return "it’s on the busiest route, so the most people are stuck";
-  if (most("p50")) return "it’s likely to last the longest";
+  if (most(q)) return "it’s likely to last the longest";
+  if (top.boosted) return "it has the worst mix of riders stuck and time left, with the equity boost for its NIA route";
   return "it has the worst mix of riders stuck and time left";
 }
 
 function render(ranked, causes, info = {}, meta = "") {
+  Object.assign(SIM, { ranked, causes, info, meta });
+  $("controls").hidden = !ranked.length;
+  draw(true);
+}
+
+function draw(animate = false) {
+  const { ranked, causes, info, meta, q, boost } = SIM;
   if (!ranked.length) {
     $("results").innerHTML = `<div class="empty"><b>No open bus delays to rank right now.</b>${meta}</div>`;
     return;
   }
-  const top = ranked[0], next = ranked[1];
-  const maxImpact = Math.max(...ranked.map((r) => r.impact), 1);
+  const rows = ranked.map((r) => {
+    const impact = r[q] * r.riders_per_min;
+    const boosted = boost > 0 && r.nia;
+    return { ...r, impact, boosted, score: impact * (boosted ? 1 + boost / 100 : 1) };
+  }).sort((a, b) => b.score - a.score);
+  rows.forEach((r, i) => (r.rank = i + 1));
+  const k = Math.min(SIM.k, rows.length);
+  const sent = rows.slice(0, k);
+  const top = rows[0], next = rows[k];
+  const maxImpact = Math.max(...rows.map((r) => r.impact), 1);
+
+  // AI vs simple rule: rider-minutes covered by the k delays each plan sends a bus to, by the model's own estimate
+  const oldest = [...rows].sort((a, b) => b.elapsed - a.elapsed).slice(0, k);
+  const covered = (list) => list.reduce((t, r) => t + r.impact, 0);
+  const ai = covered(sent), rule = covered(oldest);
+  let gain;
+  if (k >= rows.length) gain = `With ${k} spare bus${k === 1 ? "" : "es"}, every open delay gets one.`;
+  else if (ai - rule < 0.5) gain = `With ${k} spare bus${k === 1 ? "" : "es"}, this ranking and the oldest-delay-first rule send them to the same places.`;
+  else gain = `With ${k} spare bus${k === 1 ? "" : "es"}, this ranking covers <b>${fmt(ai)} rider-minutes</b> at stake; sending ${k === 1 ? "it to the oldest delay" : "them to the oldest delays"} covers ${fmt(rule)}: <b>${fmt(ai - rule)} more (+${rule > 0 ? Math.round(100 * (ai - rule) / rule) : 100}%)</b>.`;
+  const tested = SIM.tested ? ` On 3 months it never saw, the model picked the true top 3 in ${SIM.tested}.` : "";
+  const gainBox = `<div class="gain">${gain}<small>By the model’s own ${QNAME[q]} estimate${boost ? ", before the equity boost" : ""}.${tested}</small></div>`;
+
   let compare = "";
-  if (next && next.impact > 0) {
-    const x = top.impact / next.impact;
+  if (k === 1 && next && next.score > 0) {
+    const x = top.score / next.score;
     compare = x >= 1.15 ? ` It affects about ${x.toFixed(1)}× more rider-minutes than the next one.` : " The next one is close behind, so keep an eye on both.";
   }
-  const cards = ranked.map((r, i) => {
+  const names = sent.map((r) => (ROUTE_NAMES[r.route] ? `Route ${r.route} (${ROUTE_NAMES[r.route]})` : `Route ${r.route}`));
+  const head = k === 1 ? `Send the spare bus to ${names[0]} first.`
+    : `Send the ${k} spare buses to ${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}.`;
+
+  const cards = rows.map((r, i) => {
     const hard = r.p90 >= 3 * Math.max(r.p50, 1);
     const live = info[r.delay_id];
     const cause = live ? (live.ttc_cause || "Live alert") : `Delay ${r.delay_id}, ${CAUSE_LABEL[causes[r.delay_id]] || "cause not given"}`;
     const name = ROUTE_NAMES[r.route] || `Route ${r.route}`;
+    const go = i < k;
     return `
-    <article class="row ${i === 0 ? "first" : ""}">
+    <article class="row ${go ? "dispatch" : ""} ${i === 0 ? "first" : ""}">
       <div class="pos" aria-label="Rank ${r.rank}">${r.rank}</div>
       <div>
-        <div class="title"><span class="sign" aria-label="Route ${esc(r.route)}">${esc(r.route)}</span><h3>${esc(name)}</h3></div>
+        <div class="title"><span class="sign" aria-label="Route ${esc(r.route)}">${esc(r.route)}</span><h3>${esc(name)}</h3>${go ? '<span class="tagd">Dispatch</span>' : ""}${r.nia ? `<span class="tagn">NIA route${r.boosted ? ` +${boost}%` : ""}</span>` : ""}</div>
         <div class="why">${i === 0 ? "<b>Send help here first.</b> " : ""}${esc(cause)}</div>
         ${live && live.title ? `<p class="ttc-says">TTC says: ${esc(live.title)}</p>` : ""}
         <div class="facts">
@@ -324,18 +412,85 @@ function render(ranked, causes, info = {}, meta = "") {
           <div class="fact"><div class="num">${Math.round(r.riders_per_min)}</div><div class="lbl">riders stuck each minute</div></div>
           <div class="fact"><div class="num">${Math.round(r.elapsed)} min</div><div class="lbl">already going on</div></div>
         </div>
-        <div class="bar"><span data-w="${(100 * r.impact / maxImpact).toFixed(1)}"></span></div>
-        <div class="barlbl"><span>Impact</span><b>${Math.round(r.impact).toLocaleString()} rider-minutes</b></div>
+        <div class="bar"><span data-w="${(100 * r.impact / maxImpact).toFixed(1)}" ${animate ? "" : `style="width:${(100 * r.impact / maxImpact).toFixed(1)}%;transition:none"`}></span></div>
+        <div class="barlbl"><span>Impact${q === "p50" ? "" : `, ${QNAME[q]}`}</span><b>${fmt(r.impact)} rider-minutes</b></div>
         ${hard || !r.riders_known ? `<ul class="notes">${hard ? "<li>Hard to predict: this one could run much longer.</li>" : ""}${r.riders_known ? "" : '<li class="info">No rider count for this route, so a typical number was used.</li>'}</ul>` : ""}
+        ${go ? `<button class="ticket" type="button" data-ticket="${i}">Copy dispatch ticket</button>` : ""}
       </div>
     </article>`;
   }).join("");
   $("results").innerHTML = `
     <div class="summary">
-      <h2>Send the spare bus to ${esc(routeLabel(top.route))} first.</h2>
-      <p>${cap(reason(top, ranked))}.${compare}</p>
-    </div>${meta ? `<div class="meta">${meta}</div>` : ""}<div class="stops">${cards}</div>`;
-  requestAnimationFrame(() => setTimeout(() => document.querySelectorAll(".bar span").forEach((s) => (s.style.width = s.dataset.w + "%")), 60));
+      <h2>${esc(head)}</h2>
+      <p>${k > 1 ? `Route ${esc(top.route)} goes first: ${reason(top, rows, q)}` : cap(reason(top, rows, q))}.${compare}</p>
+    </div>${gainBox}${meta ? `<div class="meta">${meta}</div>` : ""}<div class="stops">${cards}</div>`;
+  SIM.shown = rows;
+  if (animate) requestAnimationFrame(() => setTimeout(() => document.querySelectorAll(".bar span").forEach((s) => (s.style.width = s.dataset.w + "%")), 60));
+}
+
+function ticketText(r) {
+  const live = SIM.info[r.delay_id];
+  const cause = live ? (live.ttc_cause || "live alert") : (CAUSE_LABEL[SIM.causes[r.delay_id]] || "cause not given");
+  return [
+    `TTC Control: send a spare bus to ${routeLabel(r.route)}.`,
+    `Delay ${r.delay_id} (${cause}), going ${Math.round(r.elapsed)} min.`,
+    `Likely ${mins(r.p50)} more min (range ${mins(r.p10)} to ${mins(r.p90)}).`,
+    `About ${fmt(r.impact)} rider-minutes at stake (${SIM.q.toUpperCase()} estimate).`,
+    `Serves a Neighbourhood Improvement Area: ${r.nia ? "yes" : "no"}.`,
+    `Rank ${r.rank} of ${SIM.shown.length}, TTC Delay Triage ${SIM.version || ""}. An estimate to support the dispatcher's decision.`,
+  ].join(" ");
+}
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch {}
+  const t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select();
+  let ok = false; try { ok = document.execCommand("copy"); } catch {} t.remove(); return ok;
+}
+$("results").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-ticket]"); if (!b) return;
+  const ok = await copyText(ticketText(SIM.shown[Number(b.dataset.ticket)]));
+  b.textContent = ok ? "Copied" : "Copy failed: select the card text instead";
+  setTimeout(() => (b.textContent = "Copy dispatch ticket"), 1800);
+});
+function pick(groupId, attr, key, parse) {
+  $(groupId).addEventListener("click", (e) => {
+    const b = e.target.closest(`[${attr}]`); if (!b) return;
+    $(groupId).querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+    SIM[key] = parse(b.getAttribute(attr)); noteFor(); draw();
+  });
+}
+function noteFor() {
+  const parts = [];
+  if (SIM.q !== "p50") parts.push("What-if: the fairness check was run for P50 ranking only.");
+  if (SIM.boost > 0) parts.push("What-if: the service itself never changes the weighting; this boost is the dispatcher’s choice.");
+  $("ctlnote").textContent = parts.join(" ");
+}
+pick("kpick", "data-k", "k", Number);
+pick("qpick", "data-q", "q", String);
+$("boost").addEventListener("input", (e) => { SIM.boost = Number(e.target.value); $("boostv").textContent = SIM.boost + "%"; noteFor(); draw(); });
+
+async function opsStrip() {
+  try {
+    const h = await (await fetch("/health")).json();
+    SIM.version = h.version || "";
+    $("opsver").textContent = h.version || "version unknown";
+  } catch { $("opsver").textContent = "version unknown"; }
+  try {
+    const m = await (await fetch("/model-info")).json();
+    const v = m.trained_with || {};
+    const when = m.trained_at ? new Date(m.trained_at).toLocaleDateString([], { month: "short", day: "numeric" }) : "";
+    $("opsgate").textContent = (v.gate_passed === false ? "Quality gate failed" : "Quality gate passed") + (when ? ` · trained ${when}` : "");
+    const rk = (m.test_results || {}).ranking || {};
+    if (rk.precision_at_3_model != null && rk.precision_at_3_baseline != null)
+      SIM.tested = `${(100 * rk.precision_at_3_model).toFixed(1)}% of cases, vs ${(100 * rk.precision_at_3_baseline).toFixed(1)}% for the simple rule`;
+  } catch { $("opsgate").textContent = "Quality gate unknown"; }
+  try {
+    const res = await fetch("/monitor", { headers: headers(false) });
+    if (res.status === 401) { $("opsmon").textContent = "Live monitor: needs a key"; return; }
+    const mo = await res.json();
+    $("opsmon").textContent = !mo.polls ? "Live monitor: no checks yet"
+      : mo.finished_delays ? `Live monitor: ${mo.finished_delays} finished, ${Math.round(100 * mo.coverage_p10_p90)}% in range`
+      : `Live monitor: ${mo.polls} checks, none finished yet`;
+  } catch { $("opsmon").textContent = "Live monitor: unavailable"; }
 }
 
 async function rank() {
@@ -373,6 +528,7 @@ async function rankLive(replay = false) {
     if (skipped) parts.push(`${skipped} other alert${skipped === 1 ? " was" : "s were"} left out (subway, streetcar, elevators, or older than 4 hours).`);
     const meta = parts.join(" ");
     render(data.ranked, {}, info, meta);
+    opsStrip();  // the live call also feeds the predicted-vs-real monitor
     if (window.innerWidth < 900) $("results").scrollIntoView({ behavior: "smooth" });
   } catch (e) {
     err.textContent = "Couldn’t get live delays: " + e.message + ".";
@@ -410,6 +566,7 @@ async function init() {
   } catch { /* the page still works, just without names */ }
   addDelay();
   showAccuracy();
+  opsStrip();
 }
 
 $("add").onclick = () => addDelay();

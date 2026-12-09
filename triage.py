@@ -1,6 +1,9 @@
 """Ranking logic used by the API: remaining minutes x riders per minute, biggest first.
-RANK_BY=p50 (default, the middle guess) or RANK_BY=p75 (a more cautious guess, so risky delays rank higher)."""
+RANK_BY=p50 (default, the middle guess) or RANK_BY=p75 (a more cautious guess, so risky delays rank higher).
+Each row also says whether its route serves a Neighbourhood Improvement Area (nia), so the page can show it.
+The flag never changes the ranking here."""
 import os
+from pathlib import Path
 
 import pandas as pd
 from features import cause_of
@@ -11,7 +14,17 @@ def _naive_local(ts) -> pd.Timestamp:
     return ts.tz_convert("America/Toronto").tz_localize(None) if ts.tzinfo else ts
 
 
-def rank_delays(delays: list[dict], model, rpm_table: pd.DataFrame, now=None) -> list[dict]:
+def load_nia_routes(path, min_share: float = 0.3) -> frozenset:
+    """Routes with min_share or more of their stops inside an NIA (data/route_nia.csv from get_data.py nia).
+    A missing or unreadable file gives an empty set, so the service still starts and every nia flag is False."""
+    try:
+        t = pd.read_csv(Path(path), dtype={"route": str})
+        return frozenset(t.loc[t["nia_share"] >= min_share, "route"].astype(str))
+    except (OSError, KeyError, ValueError):
+        return frozenset()
+
+
+def rank_delays(delays: list[dict], model, rpm_table: pd.DataFrame, now=None, nia_routes=None) -> list[dict]:
     if not delays:
         return []
     now = _naive_local(now) if now is not None else pd.Timestamp.now(tz="America/Toronto").tz_localize(None)
@@ -35,5 +48,6 @@ def rank_delays(delays: list[dict], model, rpm_table: pd.DataFrame, now=None) ->
     df["impact"] = df[rank_by] * df["riders_per_min"]
     df = df.sort_values("impact", ascending=False).reset_index(drop=True)
     df["rank"] = df.index + 1
-    cols = ["rank", "delay_id", "route", "riders_known", "elapsed"] + list(pred.columns) + ["riders_per_min", "impact"]
+    df["nia"] = df["route"].isin(nia_routes or ())  # display only: added after sorting, so the order is unchanged
+    cols = ["rank", "delay_id", "route", "riders_known", "elapsed"] + list(pred.columns) + ["riders_per_min", "impact", "nia"]
     return df[cols].round(2).to_dict("records")

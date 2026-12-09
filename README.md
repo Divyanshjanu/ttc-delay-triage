@@ -10,7 +10,7 @@ and ranks the delays by **rider-minutes at stake**, live from TTC alerts.
 ![FastAPI](https://img.shields.io/badge/FastAPI-API-009688?logo=fastapi&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)
 ![AWS](https://img.shields.io/badge/AWS-ECS%20Express%20Mode-FF9900)
-![Tests](https://img.shields.io/badge/tests-59%20passing-2EA44F)
+![Tests](https://img.shields.io/badge/tests-62%20passing-2EA44F)
 
 **708,270 real delays** · **18% less error than a simple rule** · **deployed on AWS (Dec 1, 2026)**
 
@@ -110,7 +110,7 @@ With `artifacts/` from `python train.py` in the folder, the same build uses the 
 
 ```bash
 python -m pip install -r requirements-lock.txt pytest httpx geopandas
-python -m pytest -q             # 59 tests: data check, model, API input checks, live + replay, monitor, keys, speed
+python -m pytest -q             # 62 tests: data check, model, API input checks, live + replay, monitor, keys, speed, NIA flag, page controls
 ```
 
 Without Docker: `python train.py --demo` then `python -m uvicorn app:app --reload` (http://127.0.0.1:8000).
@@ -154,7 +154,7 @@ Paid endpoints need an `X-API-Key` header. Every call writes one usage log line 
 - **Monthly retrain:** a GitHub Actions job downloads fresh data on the 2nd of every month, retrains, and keeps the model
   only if it passes the quality gate.
 - **MLflow:** `python train.py --mlflow` logs every run (settings, scores per landmark and per cause), then `mlflow ui`.
-- **59 automated tests**, run by GitHub Actions on every push with the same locked versions as the image.
+- **62 automated tests**, run by GitHub Actions on every push with the same locked versions as the image.
 - **Load test:** `locustfile.py` + `loadtest_table.py` (results in [docs/load_test_results.md](docs/load_test_results.md)).
 - **Privacy:** no vehicle numbers and no rider data are stored.
 
@@ -203,12 +203,12 @@ Every design decision, dated and linked to its commit: [docs/decision_log.md](do
 
 ## AI-use log
 
-One log for the whole team. Generative AI was used for coding help, debugging, grammar, and brainstorming.
-Final technical choices, maturity ratings, and cost figures are owned by the team. Disclosed exceptions: Claude drafted the wording of the 2026-12-09 decision reasons and the initial text for the team-assessment tables in `docs/` (`model_card.md`, `runbook.md`, `debt_register.md`, `as_designed_vs_as_built.md`, `load_test_results.md`, and the 5 historical rows in `decision_log.md`) from the team's inputs and verified repository files; the team reviewed, edited where needed, and approved every entry before committing.
+One log for the whole team. Generative AI was used for coding help, debugging, grammar and brainstorming.
+Analysis, maturity ratings and cost figures are the team's own. Disclosed exception: Claude drafted the wording of the reasons for the six decisions dated 2026-12-09 in docs/decision_log.md, written from the team's own answers; the team reviewed and accepted them.
 
 | Period | AI tool | What we used it for | Files or parts | How we checked the result |
 |---|---|---|---|---|
-| Nov–Dec 2026 | Claude (Anthropic) | Writing and fixing code; cloud deployment troubleshooting; final debugging; formatting and grammar checks; drafting `docs/` entries and wording from team inputs and repo artifacts. | Code: `get_data.py`, `checks.py`, `features.py`, `model.py`, `metrics.py`, `train.py`, `triage.py`, `app.py`, `live.py`, `monitor.py`, `save_feed.py`, `switch_version.py`, `demo_requests.py`, `locustfile.py`, `loadtest_table.py`, `static/index.html`, all tests, `Dockerfile`, GitHub workflows. Writing: `README.md`, `DEPLOY.md`, `docs/*.md` drafts and consistency fixes, slides. | We ran every step ourselves: the full data download and training on the real data (quality gate passed, scores compared with the baseline), the automated tests (59 passing, also on GitHub Actions after every push), local Docker load and rollback tests, `demo_requests.py` with API-key enforcement, and a live deploy on AWS (checked `/health` and the live page, then deleted the service). Each member reviewed and approved the final files they committed. |
+| Nov–Dec 2026 | Claude (Anthropic); ChatGPT (OpenAI) | Writing and fixing code; Help with Cloud Deployment; Final debugging; Grammar Check. | Code: `get_data.py`, `checks.py`, `features.py`, `model.py`, `metrics.py`, `train.py`, `triage.py`, `app.py`, `live.py`, `monitor.py`, `save_feed.py`, `switch_version.py`, `demo_requests.py`, `locustfile.py`, `loadtest_table.py`, `static/index.html`, all tests, `Dockerfile`, GitHub workflows. Writing: `README.md`, `DEPLOY.md`, `docs/` templates, slides | We ran every step ourselves: the full data download and training on the real data (quality gate passed, scores compared with the baseline), the automated tests (59 passing, also on GitHub Actions after every push), and a live deploy on AWS (checked `/health` and the live page, then deleted the service). Each member read the final files they committed. |
 
 ## Team
 

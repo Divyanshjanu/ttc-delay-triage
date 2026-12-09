@@ -209,3 +209,29 @@ def test_live_sends_precipitation_to_the_model(client, monkeypatch):
     monkeypatch.setattr(live, "alerts_to_delays", spy)
     client.get("/live")
     assert seen["precip_mm"] == 2.5
+
+
+def test_load_nia_routes_reads_the_share_and_survives_a_missing_file(tmp_path):
+    from triage import load_nia_routes
+    f = tmp_path / "route_nia.csv"
+    f.write_text("route,nia_share\n36,0.5\n7,0.1\n29,0.3\n")
+    assert load_nia_routes(f) == {"36", "29"}  # 30% or more of the stops
+    assert load_nia_routes(tmp_path / "missing.csv") == frozenset()
+
+
+def test_nia_flag_is_shown_but_never_changes_the_ranking(client, monkeypatch):
+    import app
+    body = {"now": "2026-01-15T08:30:00", "delays": [_delay(1, "36", 10), _delay(2, "7", 40), _delay(3, "29", 5)]}
+    monkeypatch.setitem(app.state, "nia", frozenset())
+    before = client.post("/triage", json=body).json()["ranked"]
+    monkeypatch.setitem(app.state, "nia", frozenset({"7"}))
+    after = client.post("/triage", json=body).json()["ranked"]
+    assert [r["delay_id"] for r in after] == [r["delay_id"] for r in before]
+    assert {r["route"]: r["nia"] for r in after} == {"36": False, "7": True, "29": False}
+    assert all({"p10", "p50", "p75", "p90", "riders_per_min", "impact", "elapsed"} <= set(r) for r in after)
+
+
+def test_page_has_the_dispatch_simulator_and_ops_strip(client):
+    page = client.get("/").text
+    for part in ('id="kpick"', 'id="qpick"', 'id="boost"', 'id="ops"', "Copy dispatch ticket"):
+        assert part in page
