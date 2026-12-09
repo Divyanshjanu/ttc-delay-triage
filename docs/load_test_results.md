@@ -30,4 +30,8 @@ Earlier run, same day, demo model (image v1.0), for comparison:
 
 AWS (us-east-2): not tested yet.
 
-**What we learned and what we changed:** [TEAM]
+**What we learned and what we changed:** The real model (v1.3) reached p95 300 ms at 50 users (19.5 req/s), against
+210 ms for the smaller demo model (v1.0) at the same load. 50 concurrent users therefore hits the 300 ms SLO ceiling on a
+single local container, with no margin left. Capacity takeaway: for production and storm days, with bursts of up to 40
+open delays per request and more traffic, the service needs horizontal autoscaling across several instances (ECS or
+Cloud Run) and a minimum of 1 running instance to avoid cold starts. 40 delays per request has not been load tested yet.

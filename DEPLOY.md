@@ -71,7 +71,10 @@ az containerapp up --name ttc-triage --resource-group ttc-rg --location canadace
 ```
 It prints the URL at the end. Re-run the same command to ship a new model.
 
-## 3c. AWS (what we run today: ECS Express Mode, us-east-2)
+## 3c. AWS (validated on Dec 1, 2026: ECS Express Mode, us-east-2)
+
+This was our production deployment: it ran and was checked on Dec 1, 2026 (`docs/ecs_running.png`), then was deleted
+to avoid idle charges. The Dec 10 demo runs the same image locally on Docker (`v1.4`, real model). To deploy again:
 
 Push the image to ECR **with its version tag** (for example `ttc-triage:v1.1`), not only `latest`, then update the
 ECS service to that image. Rolling back on AWS = update the service to the previous tag (for example `v1.0`), which is
