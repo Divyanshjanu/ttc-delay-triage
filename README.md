@@ -12,7 +12,7 @@ and ranks the delays by **rider-minutes at stake**, live from TTC alerts.
 ![AWS](https://img.shields.io/badge/AWS-ECS%20Express%20Mode-FF9900)
 ![Tests](https://img.shields.io/badge/tests-58%20passing-2EA44F)
 
-**708,270 real delays** · **19% less error than a simple rule** · **live on AWS**
+**708,270 real delays** · **18% less error than a simple rule** · **deployed on AWS (Dec 1, 2026)**
 
 </div>
 
@@ -52,17 +52,17 @@ Tested on **August to October 2026**, three months the model never saw during tr
 
 | Delay already going for | Simple rule | **Our model** | |
 |---|---|---|---|
-| 0 min (brand new) | 9.6 min | **7.8 min** | 19% better |
+| 0 min (brand new) | 9.6 min | **7.8 min** | 18% better |
 | 5 min | 9.5 | **7.5** | 20% better |
 | 10 min | 10.9 | **9.5** | 12% better |
-| 20 min | 15.8 | **15.4** | 3% better |
-| 30 min | 35.7 | 35.9 | a tie (nobody can call very long delays) |
+| 20 min | 15.8 | **15.4** | 2% better |
+| 30 min | 35.7 | 36.0 | a tie (nobody can call very long delays) |
 
 | Check | Result | Target |
 |---|---|---|
-| Real outcome inside our P10–P90 range | **79.5%** | 75–85% |
-| Top-3 ranking accuracy | **0.901** (rule: 0.880) | beat the rule |
-| Share of top-3 spots for Neighbourhood Improvement Areas | 42.6% by riders, 47.7% equity-weighted | gap under 20 points |
+| Real outcome inside our P10–P90 range | **79.4%** | 75–85% |
+| Top-3 ranking accuracy | **0.902** (rule: 0.880) | beat the rule |
+| Share of top-3 spots for Neighbourhood Improvement Areas | 42.7% by riders, 47.7% equity-weighted | gap under 20 points |
 | Quality gate | **passed** | must pass to ship |
 
 ## How it works
@@ -110,7 +110,7 @@ With `artifacts/` from `python train.py` in the folder, the same build uses the 
 
 ```bash
 python -m pip install -r requirements-lock.txt pytest httpx geopandas
-python -m pytest -q             # 58 tests: data check, model, API input checks, live + replay, monitor, keys, speed
+python -m pytest -q             # 59 tests: data check, model, API input checks, live + replay, monitor, keys, speed
 ```
 
 Without Docker: `python train.py --demo` then `python -m uvicorn app:app --reload` (http://127.0.0.1:8000).
@@ -204,11 +204,11 @@ Every design decision, dated and linked to its commit: [docs/decision_log.md](do
 ## AI-use log
 
 One log for the whole team. Generative AI was used for coding help, debugging, grammar and brainstorming.
-Decisions, analysis, maturity ratings and cost figures are the team's own.
+Analysis, maturity ratings and cost figures are the team's own. Disclosed exception: Claude drafted the wording of the reasons for two decisions in docs/decision_log.md (load-test SLO and rollback method, 2026-12-09); the team reviewed and accepted them.
 
 | Period | AI tool | What we used it for | Files or parts | How we checked the result |
 |---|---|---|---|---|
-| Nov–Dec 2026 | Claude (Anthropic); ChatGPT (OpenAI) | Writing and fixing code; Help with Cloud Deployment; Final debugging; Grammar Check. | Code: `get_data.py`, `checks.py`, `features.py`, `model.py`, `metrics.py`, `train.py`, `triage.py`, `app.py`, `live.py`, `monitor.py`, `save_feed.py`, `switch_version.py`, `locustfile.py`, `loadtest_table.py`, `static/index.html`, all tests, `Dockerfile`, GitHub workflows. Writing: `README.md`, `DEPLOY.md`, `docs/` templates, slides | We ran every step ourselves: the full data download and training on the real data (quality gate passed, scores compared with the baseline), the automated tests (58 passing, also on GitHub Actions after every push), and a live deploy on AWS (checked `/health` and the live page, then deleted the service). Each member read the final files they committed. |
+| Nov–Dec 2026 | Claude (Anthropic); ChatGPT (OpenAI) | Writing and fixing code; Help with Cloud Deployment; Final debugging; Grammar Check. | Code: `get_data.py`, `checks.py`, `features.py`, `model.py`, `metrics.py`, `train.py`, `triage.py`, `app.py`, `live.py`, `monitor.py`, `save_feed.py`, `switch_version.py`, `demo_requests.py`, `locustfile.py`, `loadtest_table.py`, `static/index.html`, all tests, `Dockerfile`, GitHub workflows. Writing: `README.md`, `DEPLOY.md`, `docs/` templates, slides | We ran every step ourselves: the full data download and training on the real data (quality gate passed, scores compared with the baseline), the automated tests (59 passing, also on GitHub Actions after every push), and a live deploy on AWS (checked `/health` and the live page, then deleted the service). Each member read the final files they committed. |
 
 ## Team
 
@@ -219,7 +219,7 @@ Decisions, analysis, maturity ratings and cost figures are the team's own.
 | **Aseem Syed** | Data |
 | **Aradhya Marya** | Model and fairness |
 
-<sub>INFT 41000 Deploying AI Systems, Durham College, 2026. Data: City of Toronto Open Data, TTC, Environment Canada.
+<sub>INFT 41000 Deploying AI Systems, Durham College, 2026. Data: City of Toronto Open Data, TTC, Open-Meteo.
 Independent student project, not affiliated with or endorsed by the TTC.</sub>
 
 <p align="center"><img src="docs/footer.png" alt="Thanks for riding along" width="100%"></p>

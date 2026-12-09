@@ -15,7 +15,7 @@ and ranks open delays by that impact. It supports a dispatcher's decision; it do
 
 ## Data
 - City of Toronto TTC Bus Delay Data, 2014 to latest, cut into landmark rows at 0, 5, 10, 20, 30 minutes
-- Environment Canada hourly weather (training); Open-Meteo current weather (live)
+- Open-Meteo historical archive hourly weather at Toronto Pearson (training; the Environment Canada bulk download returned a web page instead of CSV in Dec 2026); Open-Meteo current weather (live)
 - TTC 2025 weekday boardings by route; TTC GTFS schedule; City of Toronto Neighbourhood Improvement Areas
 - Test set: the last 3 months, never seen in training. Exact dates: `/model-info` → `trained_with.test_from/test_to`
 
