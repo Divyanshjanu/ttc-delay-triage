@@ -3,9 +3,8 @@
     python get_data.py all          # or one step at a time, IN THIS ORDER: delays, weather, join, gtfs, areas, nia
 Everything lands in ./data. Then:  python train.py   (uses data/delays.csv, data/boardings_2025.csv, data/trips.csv)
 
-NOTE: written from the documented Toronto Open Data (CKAN) API pattern and Environment Canada bulk-download pattern,
-but it could not be run from our build sandbox (no access to those sites). If a step fails, the error tells you which
-URL/ID to check - see the 'CHECK' comments."""
+Uses the Toronto Open Data (CKAN) API and the Environment Canada bulk-download URLs. Those sites change dataset IDs and
+file names from time to time: if a step fails, the error says which URL or ID to check (see the 'CHECK' comments)."""
 import sys, zipfile
 from datetime import date
 from pathlib import Path
@@ -113,7 +112,8 @@ def get_code_key():
         except Exception as e:
             print("  skipped", r["name"], "->", e)
     if not frames:
-        print("could not read any code-key file. Send me the 'skipped' lines above."); return
+        print("Could not read any code-key file. Check the 'skipped' lines above: usually the file format changed "
+              "(see read_any) or the download is a web page instead of data."); return
     key = pd.concat(frames).drop_duplicates("code")
     key.to_csv(DATA / "code_key.csv", index=False)
     print(f"code key: {len(key)} codes -> data/code_key.csv\n", key.head(12).to_string(index=False))
