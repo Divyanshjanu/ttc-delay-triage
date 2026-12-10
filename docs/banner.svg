@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 490" width="1600" height="490" role="img" aria-labelledby="t d">
+  <title id="t">TTC Delay Triage</title>
+  <desc id="d">Ranks open TTC bus delays by rider-minutes at stake. Learned from 708,270 TTC bus delays. 18% less error than a simple rule on new delays. Picks the true top 3 in 90.2% of cases versus 88.0% for the simple rule. 79.4% of real outcomes land inside the P10 to P90 range.</desc>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif; }
+    .meta { font-size: 21px; fill: #8B95A5; }
+    .title { font-size: 76px; font-weight: 700; fill: #F2F4F7; letter-spacing: -1.5px; }
+    .sub { font-size: 27px; fill: #AEB6C2; }
+    .num { font-size: 52px; font-weight: 700; fill: #F2F4F7; letter-spacing: -0.5px; }
+    .lab { font-size: 20px; fill: #8B95A5; }
+    .ver { font-size: 20px; font-weight: 600; fill: #D7DCE3; }
+  </style>
+  <rect width="1600" height="490" rx="22" fill="#151B23"/>
+  <rect x="0.5" y="0.5" width="1599" height="489" rx="22" fill="none" stroke="#2A323D"/>
+
+  <text class="meta" x="88" y="88">INFT 41000 Deploying AI Systems, Durham College, 2026</text>
+  <text class="title" x="84" y="172">TTC Delay Triage</text>
+  <text class="sub" x="88" y="222">Ranks open bus delays by rider-minutes at stake, so the spare bus goes where it helps most.</text>
+
+  <rect x="1424" y="62" width="88" height="38" rx="19" fill="none" stroke="#3A4452"/>
+  <text class="ver" x="1468" y="88" text-anchor="middle">v1.5</text>
+
+  <!-- route line: one stop per result, first stop in TTC red -->
+  <line x1="88" y1="290" x2="1512" y2="290" stroke="#2E3742" stroke-width="4" stroke-linecap="round"/>
+  <line x1="88" y1="290" x2="448" y2="290" stroke="#DA251D" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="96" cy="290" r="10" fill="#DA251D"/>
+  <circle cx="456" cy="290" r="9" fill="#151B23" stroke="#C9D0D9" stroke-width="3"/>
+  <circle cx="816" cy="290" r="9" fill="#151B23" stroke="#C9D0D9" stroke-width="3"/>
+  <circle cx="1176" cy="290" r="9" fill="#151B23" stroke="#C9D0D9" stroke-width="3"/>
+
+  <text class="num" x="88" y="368">708,270</text>
+  <text class="lab" x="90" y="410">TTC bus delays learned from,</text>
+  <text class="lab" x="90" y="437">2014 to 2026</text>
+
+  <text class="num" x="448" y="368">18%</text>
+  <text class="lab" x="450" y="410">less error than a simple rule</text>
+  <text class="lab" x="450" y="437">on brand-new delays</text>
+
+  <text class="num" x="808" y="368">90.2%</text>
+  <text class="lab" x="810" y="410">true top 3 picked</text>
+  <text class="lab" x="810" y="437">(simple rule: 88.0%)</text>
+
+  <text class="num" x="1168" y="368">79.4%</text>
+  <text class="lab" x="1170" y="410">real outcomes inside</text>
+  <text class="lab" x="1170" y="437">the P10 to P90 range</text>
+</svg>
