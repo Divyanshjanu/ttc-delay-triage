@@ -1,6 +1,6 @@
 # Runbook: TTC Delay Triage
 
-**On call:** Divyansh Janu · **Backup:** Mirza Mustafa Ali Khan · **Service URL:** https://tt-a9202774a4e04a31956c84675a5ab229.ecs.us-east-2.on.aws/ (AWS ECS Express Mode, `us-east-2`, image `v1.5`, since Dec 9; backup: `http://localhost:8080`, local Docker, same image) · **Last rollback test:** 2026-12-09, v1.4 → v1.3, 1.9 s (local Docker, real model)
+**On call:** Divyansh Janu · **Backup:** Mirza Mustafa Ali Khan · **Service URL:** `http://localhost:8080` (local Docker, image `v1.5`; the AWS ECS Express Mode service in `us-east-2` ran Dec 9 to Dec 11 and was deleted after the presentation; to redeploy, see DEPLOY.md, section 3c) · **Last rollback test:** 2026-12-09, v1.4 → v1.3, 1.9 s (local Docker, real model)
 
 Severity: **SEV-1** = no rankings at all or a security breach, act now · **SEV-2** = wrong or slow answers for customers, fix the same day · **SEV-3** = one part degraded, the core service still works, fix next working day.
 
@@ -35,4 +35,4 @@ Measured rollback times on 2026-12-09, local Docker Desktop, MacBook Air M3, wit
 | v1.3 → v1.2 | real model | 1.3 |
 | v1.4 → v1.3 | real model | 1.9 |
 
-AWS rollback: not measured yet. v1.5 runs on AWS since Dec 9; a rollback there means updating the ECS service to the previous image tag in ECR (DEPLOY.md, section 3c) and checking `/health`.
+AWS rollback: not measured. The AWS service ran Dec 9 to Dec 11 and is now deleted; a rollback there would mean updating the ECS service to the previous image tag in ECR (DEPLOY.md, section 3c) and checking `/health`.

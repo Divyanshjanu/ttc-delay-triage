@@ -170,7 +170,7 @@ one usage log line (customer, path, time taken).
 
 | | What we do | Evidence |
 |---|---|---|
-| **Deploy** | One Docker image per version tag. v1.5 runs on AWS ECS Express Mode in `us-east-2` since Dec 9, 2026 ([live link](https://tt-a9202774a4e04a31956c84675a5ab229.ecs.us-east-2.on.aws/)); local Docker runs the same image as the backup. The first deploy (Dec 1) was deleted afterwards to stop the charges. | [v1.5 on AWS](docs/cloud_v15.png), [Dec 1 ECS console](docs/ecs_running.png), [DEPLOY.md](DEPLOY.md) |
+| **Deploy** | One Docker image per version tag. v1.5 ran on AWS ECS Express Mode in `us-east-2` from Dec 9 to Dec 11, 2026, including the Dec 10 presentation, then was deleted to stop the charges (actual cost $2.25 before credits). Local Docker runs the same image. The first deploy (Dec 1) was also deleted afterwards. | [v1.5 on AWS](docs/cloud_v15.png), [Dec 1 ECS console](docs/ecs_running.png), [DEPLOY.md](DEPLOY.md) |
 | **Roll back** | `python switch_version.py v1.4` starts the previous image and prints the time taken: 1.3 to 1.9 s. | [Runbook](docs/runbook.md) |
 | **Before a model ships** | Training stops if more than 5% of delay rows are broken; the quality gate rejects a model that doesn't beat the simple rule or whose ranges are off. | `checks.py`, `train.py` |
 | **On every request** | Impossible input (letters as a route, a start in the future, 999 °C) gets a 422 with the reason. | `demo_requests.py` |

@@ -40,7 +40,7 @@ The team's cost estimate for the ECS Express Mode deployment of v1.5. Rounding: 
 | CloudWatch Logs | $0.50/GB ingest, $0.03/GB-month stored | 0.0004 GB | 18.77 | $0.00 |
 | Data transfer, ephemeral storage | | | | $0 (within free amounts) |
 | Total (estimate) | | | | $1.42 |
-| Actual (Cost Explorer) | | | | *fill in after deletion* |
+| Actual (Cost Explorer) | | | Dec 9 8:44 PM to Dec 11 ~7:07 PM | $2.25 before credits (ECS $0.82, ELB $0.77, public IPv4 $0.66, CloudWatch $0.00), $0.00 after credits |
 
 ## Table 4: Monthly, 1x (today's setup, 730 h, traffic 19.5 req/s)
 
