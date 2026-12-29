@@ -231,16 +231,6 @@ autoscaled cloud deployment.
 - [Runbook](docs/runbook.md), [model card](docs/model_card.md), [debt register](docs/debt_register.md)
 - [As designed vs as built](docs/as_designed_vs_as_built.md), [load test](docs/load_test_results.md)
 
-## AI-use log
-
-One log for the whole team. Generative AI was used for coding help, debugging, grammar and brainstorming.
-Analysis, maturity ratings and cost figures are the team's own. Disclosed exception: Claude drafted the wording of the reasons for the six decisions dated 2026-12-09 in docs/decision_log.md, written from the team's own answers; the team reviewed and accepted them.
-
-| Period | AI tool | What we used it for | Files or parts | How we checked the result |
-|---|---|---|---|---|
-| Nov–Dec 2026 | Claude (Anthropic); ChatGPT (OpenAI) | Writing and fixing code; Help with Cloud Deployment; Final debugging; Grammar Check. | Code: `get_data.py`, `checks.py`, `features.py`, `model.py`, `metrics.py`, `train.py`, `triage.py`, `app.py`, `live.py`, `monitor.py`, `save_feed.py`, `switch_version.py`, `demo_requests.py`, `locustfile.py`, `loadtest_table.py`, `static/index.html`, all tests, `Dockerfile`, GitHub workflows. Writing: `README.md`, `DEPLOY.md`, `docs/` templates, slides | We ran every step ourselves: the full data download and training on the real data (quality gate passed, scores compared with the baseline), the automated tests (62 passing, also on GitHub Actions after every push), and the first AWS deploy on Dec 1 (checked `/health` and the live page, then deleted the service). Each member read the final files they committed. |
-| Dec 9, 2026 | Claude (Anthropic) | Building the v1.5 features we specified; README rewrite and banner | `static/index.html` (dispatch simulator, ops strip, copy dispatch ticket, layout polish); NIA flag wiring in `triage.py` and `app.py` from `data/route_nia.csv`; 3 new tests in `test_triage.py`; `make_release.py`; `README.md` and `docs/banner.svg`; drafts of `docs/` files that the team then edited | We chose the features and their limits (no new dependencies, no extra model calls), ran the 62 tests locally and on GitHub Actions, checked the page by hand in the browser on local Docker and on the v1.5 AWS deploy (`/health`, `/model-info`, `/live`), and each member reviewed and approved the files they committed. |
-
 ## Team
 
 | | Role |
