@@ -24,6 +24,12 @@
   <a href="docs/decision_log.md">Decision log</a>
 </p>
 
+<p align="center">
+  <b>Group project.</b> Built by a team of four for INFT 41000 Deploying AI Systems, Durham College (Fall 2026).<br>
+  My role: deploy and monitoring. Team members are listed under <a href="#team">Team</a>;
+  full write-up in the <a href="docs/TTC_Delay_Triage_Final_Report.pdf">final report (PDF)</a>.
+</p>
+
 <br>
 
 <p align="center">
